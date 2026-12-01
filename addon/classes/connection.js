@@ -279,10 +279,10 @@ const Connection = EmberObject.extend({
    * @todo document 'exponential' and 'linear' options
    */
   onPlaySet(key) {
-    const startingValues = this.startingValues;
-    const exponentialValues = this.exponentialRampToValuesAtTime;
-    const linearValues = this.linearRampToValuesAtTime;
-    const valuesAtTime = this.setValuesAtTime;
+    const startingValues = this.get('startingValues');
+    const exponentialValues = this.get('exponentialRampToValuesAtTime');
+    const linearValues = this.get('linearRampToValuesAtTime');
+    const valuesAtTime = this.get('setValuesAtTime');
 
     return {
       to(value) {

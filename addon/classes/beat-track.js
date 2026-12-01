@@ -53,7 +53,7 @@ const BeatTrack = Sampler.extend({
    */
   beats: computed('duration', 'numBeats', 'play', 'playIn', function () {
     let beats = [];
-    let numBeats = this.numBeats;
+    let numBeats = this.get('numBeats');
     let existingBeats;
 
     if (beatBank.has(this)) {
@@ -63,7 +63,7 @@ const BeatTrack = Sampler.extend({
 
     for (let i = 0; i < numBeats; i++) {
       const beat = Beat.create({
-        duration: this.duration,
+        duration: this.get('duration'),
         _parentPlayIn: this.playIn.bind(this),
         _parentPlay: this.play.bind(this),
       });

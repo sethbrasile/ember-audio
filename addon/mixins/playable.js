@@ -185,7 +185,7 @@ export default Mixin.create({
 
     const node = this.getNodeFrom('audioSource');
 
-    node.start(playAt, this.startOffset);
+    node.start(playAt, this.get('startOffset'));
     this._lastStartedSource = node;
 
     this.set('_startedPlayingAt', playAt);

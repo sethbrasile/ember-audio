@@ -174,7 +174,7 @@ export default Service.extend({
    * @todo find a better way than returning a POJO
    */
   load(src) {
-    const audioContext = this.audioContext;
+    const audioContext = this.get('audioContext');
     const _load = this._load.bind(this);
     const _loadFont = this._loadFont.bind(this);
     const _loadBeatTrack = this._loadBeatTrack.bind(this);
@@ -316,7 +316,7 @@ export default Service.extend({
    * @return {Sound} The created white noise Sound instance.
    */
   createWhiteNoise(opts = {}) {
-    const audioContext = this.audioContext;
+    const audioContext = this.get('audioContext');
     const bufferSize = audioContext.sampleRate;
     const audioBuffer = audioContext.createBuffer(1, bufferSize, bufferSize);
     const output = audioBuffer.getChannelData(0);
@@ -339,7 +339,7 @@ export default Service.extend({
    * @return {Oscillator} The created Oscillator instance.
    */
   createOscillator(opts = {}) {
-    const audioContext = this.audioContext;
+    const audioContext = this.get('audioContext');
     return Oscillator.create(Object.assign(opts, { audioContext }));
   },
 
@@ -542,7 +542,7 @@ export default Service.extend({
    * to an instance of a Sound, Track, or BeatTrack
    */
   _load(name, src, type) {
-    const audioContext = this.audioContext;
+    const audioContext = this.get('audioContext');
     const register = this._getRegisterFor(type);
 
     if (register.has(name)) {
@@ -647,7 +647,7 @@ export default Service.extend({
    * @return {Promise|BeatTrack} A promise that resolves to a BeatTrack instance.
    */
   _loadBeatTrack(name, srcArray) {
-    const audioContext = this.audioContext;
+    const audioContext = this.get('audioContext');
 
     return this._createSoundsArray(name, srcArray).then((soundsArray) => {
       const sounds = new Set(soundsArray);
@@ -691,7 +691,7 @@ export default Service.extend({
    * values, `[noteName, decodedAudio]`.
    */
   _extractDecodedKeyValuePairs(notes) {
-    const ctx = this.audioContext;
+    const ctx = this.get('audioContext');
     const promises = [];
 
     async function decodeNote(noteName, buffer) {
@@ -734,7 +734,7 @@ export default Service.extend({
    * @return {Font} The instrument with its playable notes.
    */
   _createNoteObjectsForFont(audioData, font) {
-    const audioContext = this.audioContext;
+    const audioContext = this.get('audioContext');
 
     const notes = audioData.map((note) => {
       const [identifier, audioBuffer] = note;

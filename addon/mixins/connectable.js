@@ -125,7 +125,7 @@ export default Mixin.create({
    * @return {Connection} The requested Connection.
    */
   getConnection(name) {
-    return this.connections.findBy('name', name);
+    return this.get('connections').findBy('name', name);
   },
 
   /**
@@ -137,7 +137,7 @@ export default Mixin.create({
    * @method removeConnection
    */
   removeConnection(name) {
-    this.connections.removeObject(this.getConnection(name));
+    this.get('connections').removeObject(this.getConnection(name));
   },
 
   /**
@@ -177,10 +177,10 @@ export default Mixin.create({
    * @param value {string} The value that the property should be set to.
    */
   update(key, value) {
-    this.connections.forEach((connection) => {
+    this.get('connections').forEach((connection) => {
       connection.get('onPlaySetAttrsOnNode').forEach((attr) => {
-        if (key === attr.relativePath && attr.attrNameOnNode) {
-          set(connection.node, attr.attrNameOnNode, value);
+        if (key === get(attr, 'relativePath') && attr.attrNameOnNode) {
+          set(connection.get('node'), attr.attrNameOnNode, value);
         }
       });
     });
@@ -250,7 +250,7 @@ export default Mixin.create({
    * @param {boolean} forPlayback Whether to prepare the nodes for a new play.
    */
   wireConnections(forPlayback = true) {
-    const connections = currentRoute(this.connections);
+    const connections = currentRoute(this.get('connections'));
     if (!this._wiredLinks) {
       this._wiredLinks = new Set();
       this._configuredNodes = new WeakMap();
