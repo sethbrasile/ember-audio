@@ -1,0 +1,19 @@
+{
+  "reviews": [
+    {
+      "date": "2026-12-01",
+      "type": "deep-review",
+      "mode": "pre-delivery",
+      "scope": "ember-audio 1.0.1 PR 69 and the source lifecycle change on PR 68",
+      "file": "2026-12-01-deep-review.md",
+      "counts": {
+        "critical": 0,
+        "high": 3,
+        "medium": 1,
+        "low": 0
+      },
+      "structuralPatterns": []
+    }
+  ],
+  "patterns": {}
+}
