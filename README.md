@@ -44,6 +44,25 @@ ember-audio works whether Ember's `default-async-observers` optional feature is 
 * Visit your app at http://localhost:4200/ember-audio/.
 
 
+Upgrading from 1.0.0 to 1.0.1
+------------------------------------------------------------------------------
+
+Audio loads now use `window.fetch`. If your app uses `import fetch from 'fetch'`
+and relied on ember-audio to install `ember-fetch`, add `ember-fetch` to your
+app's own dependencies.
+
+If you mock audio requests in tests, make sure your mock intercepts
+`window.fetch`. With Pretender 2.0.0 the request reached the network.
+Pretender 2.1.0, 2.1.2, and 3.4.7 intercepted it.
+
+Ember's `settled()` can finish while audio is still loading. To wait for a
+decoded sound, await the promise returned by `asSound()` before asserting on it.
+
+```js
+const sound = await audio.load('/audio/kick.wav').asSound('kick');
+```
+
+
 Usage
 ------------------------------------------------------------------------------
 
