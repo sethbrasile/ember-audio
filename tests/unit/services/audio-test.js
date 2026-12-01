@@ -1,5 +1,5 @@
 import { module, test } from 'qunit';
-import { setupTest } from 'dummy/tests/helpers';
+import { setupTest } from 'ember-qunit';
 import { Promise as RSVPPromise } from 'rsvp';
 import { schedule } from '@ember/runloop';
 import wav, { base64 } from '../../helpers/wav';
@@ -226,6 +226,7 @@ module('Unit | Service | audio', function (hooks) {
 
     let beatTrack = await service.load(urls).asBeatTrack('unit-beats');
 
+    assert.strictEqual(service.getBeatTrack('unit-beats'), beatTrack);
     assert.strictEqual(beatTrack.get('sounds').size, 2);
     assert.strictEqual(
       beatTrack.get('beats.length'),
@@ -236,6 +237,8 @@ module('Unit | Service | audio', function (hooks) {
     beatTrack.get('beats')[0].set('active', true);
     beatTrack.playActiveBeats(240, 1 / 4);
     beatTrack.playBeats(240, 1 / 4);
+    service.removeFromRegister('beatTrack', 'unit-beats');
+    assert.strictEqual(service.getBeatTrack('unit-beats'), undefined);
   });
 
   test('load().asFont decodes each note of a soundfont', async function (assert) {
@@ -261,6 +264,75 @@ module('Unit | Service | audio', function (hooks) {
 
     assert.strictEqual(font, undefined);
   });
+
+  test('a failed font load can be retried under the same name', async function (assert) {
+    const service = this.owner.lookup('service:audio');
+    const name = 'unit-retried-font';
+    const failed = await service.load(this.urlFor('not a font')).asFont(name);
+    assert.strictEqual(failed, undefined);
+    assert.strictEqual(service.getFont(name), undefined);
+
+    const url = this.urlFor(SOUNDFONT);
+    const result = await service.load(url).asFont(name);
+    assert.strictEqual(result.get('notes.length'), 3);
+    assert.strictEqual(await service.load(url).asFont(name), result);
+    assert.strictEqual(this.requests.length, 2);
+  });
+
+  test('concurrent font callers receive decoded notes on the first request', async function (assert) {
+    const service = this.owner.lookup('service:audio');
+    const name = 'unit-concurrent-font';
+    let release;
+    const response = new Promise((resolve) => {
+      release = resolve;
+    });
+    let requests = 0;
+    window.fetch = () => {
+      requests++;
+      return response;
+    };
+
+    const first = service.load('font.js').asFont(name);
+    const visibleWhileLoading = service.getFont(name);
+    const second = service.load('font.js').asFont(name);
+    const noteCount = second.then((font) => font.get('notes.length'));
+    assert.ok(second instanceof RSVPPromise);
+    release(new Response(SOUNDFONT));
+    const font = await first;
+    assert.strictEqual(await noteCount, 3);
+    assert.strictEqual(await second, font);
+    assert.strictEqual(visibleWhileLoading, font);
+    assert.strictEqual(requests, 1);
+  });
+
+  for (const succeeds of [true, false]) {
+    test(`an older font's ${
+      succeeds ? 'success' : 'failure'
+    } leaves its replacement intact`, async function (assert) {
+      const service = this.owner.lookup('service:audio');
+      const name = 'unit-replaced-font';
+      const fetch = window.fetch;
+      let release;
+      window.fetch = () =>
+        new Promise((resolve) => {
+          release = resolve;
+        });
+      const older = service.load('slow.js').asFont(name);
+      const original = service.getFont(name);
+      service.removeFromRegister('font', name);
+      window.fetch = fetch;
+
+      const replacement = await service
+        .load(this.urlFor(SOUNDFONT))
+        .asFont(name);
+      const replacementNotes = replacement.get('notes');
+      release(new Response(succeeds ? SOUNDFONT : 'not a font'));
+      assert.strictEqual(await older, succeeds ? original : undefined);
+      assert.strictEqual(service.getFont(name), replacement);
+      assert.strictEqual(replacement.get('notes'), replacementNotes);
+      service.removeFromRegister('font', name);
+    });
+  }
 
   test('load().asNoteArray builds a note for every key in the json', async function (assert) {
     let service = this.owner.lookup('service:audio');

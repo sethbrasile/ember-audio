@@ -16,10 +16,10 @@ import {
   mungeSoundFont,
   frequencyMap,
 } from 'ember-audio/utils';
-
 import StereoPannerNode from 'ember-audio/utils/stereo-panner-node';
 
 const AudioContext = window.AudioContext || window.webkitAudioContext;
+const pendingFonts = new WeakMap();
 
 // Attach both handlers to the browser promise immediately. Older Ember can
 // report a failed native request as unhandled while RSVP is adopting it.
@@ -594,43 +594,42 @@ export default Service.extend({
    * @param {string} src The URI location of a soundfont file. Will be used by
    * "fetch" to get the soundfont file. Can be a local or a relative URL.
    *
-   * @return {promise|array} Returns a promise that resolves when the sound font
-   * has been successfully decoded. The promise resolves to an array of sorted note names.
+   * @return {promise|Font} Resolves to the font after its notes have been decoded.
    */
   _loadFont(instrumentName, src) {
     const fontsRegister = this._getRegisterFor('font');
 
-    // If the font already exists, no need to load it up again.
     if (fontsRegister.has(instrumentName)) {
+      const font = fontsRegister.get(instrumentName);
+      if (pendingFonts.has(font)) {
+        return pendingFonts.get(font);
+      }
       warn(
-        `ember-audio: You tried to load a soundfont instrument called "${name}", but it already exists. Repeatedly loading the same soundfont all willy-nilly is unnecessary and would have a negative impact on performance, so the previously loaded instrument has been cached and will be reused unless you explicitly remove it with "audioService.removeFromRegister('font', '${instrumentName}')"`
+        `ember-audio: You tried to load a soundfont instrument called "${instrumentName}", but it already exists. Repeatedly loading the same soundfont all willy-nilly is unnecessary and would have a negative impact on performance, so the previously loaded instrument has been cached and will be reused unless you explicitly remove it with "audioService.removeFromRegister('font', '${instrumentName}')"`
       );
-      return resolve(fontsRegister.get(instrumentName));
+      return resolve(font);
     }
 
-    // Create a Font instance and place it in the _fonts register
-    fontsRegister.set(instrumentName, Font.create());
+    const font = Font.create();
+    fontsRegister.set(instrumentName, font);
 
-    return (
-      fetchAudio(src)
-        .then((response) => response.text())
+    const load = fetchAudio(src)
+      .then((response) => response.text())
+      .then(mungeSoundFont)
+      .then((audioData) => this._extractDecodedKeyValuePairs(audioData))
+      .then((keyValuePairs) =>
+        this._createNoteObjectsForFont(keyValuePairs, font)
+      )
+      .catch((err) => {
+        if (fontsRegister.get(instrumentName) === font) {
+          fontsRegister.delete(instrumentName);
+        }
+        error('ember-audio:', err);
+      })
+      .finally(() => pendingFonts.delete(font));
 
-        // Strip extraneous stuff from soundfont (which is currently a long string)
-        // and split by line into an array
-        .then(mungeSoundFont)
-
-        // Decode base64 to audio data, splitting each line from the sound font
-        // into a key and value like, [noteName, decodedAudio]
-        .then((audioData) => this._extractDecodedKeyValuePairs(audioData))
-
-        // Create a Note instance for each note from the decoded audio data.
-        // Also sets the note on the corresponding font in the _fonts register.
-        .then((keyValuePairs) =>
-          this._createNoteObjectsForFont(keyValuePairs, instrumentName)
-        )
-
-        .catch((err) => error('ember-audio:', err))
-    );
+    pendingFonts.set(font, load);
+    return load;
   },
 
   /**
@@ -652,7 +651,9 @@ export default Service.extend({
 
     return this._createSoundsArray(name, srcArray).then((soundsArray) => {
       const sounds = new Set(soundsArray);
-      return BeatTrack.create({ sounds, audioContext, name });
+      const track = BeatTrack.create({ sounds, audioContext, name });
+      this._beatTracks.set(name, track);
+      return track;
     });
   },
 
@@ -729,16 +730,11 @@ export default Service.extend({
    * @param {array} audioData Array of arrays, each inner array like
    * `[noteName, audioData]`.
    *
-   * @param {string} instrumentName Name of the instrument each note belongs to.
-   * This is the name that will be used to identify the instrument on the fonts
-   * register.
-   *
-   * @return {array} Returns an Array of {{#crossLink "Note"}}Notes{{/crossLink}}
+   * @param {Font} font The instrument that owns these decoded notes.
+   * @return {Font} The instrument with its playable notes.
    */
-  _createNoteObjectsForFont(audioData, instrumentName) {
+  _createNoteObjectsForFont(audioData, font) {
     const audioContext = this.audioContext;
-    const fontsRegister = this._getRegisterFor('font');
-    const font = fontsRegister.get(instrumentName);
 
     const notes = audioData.map((note) => {
       const [identifier, audioBuffer] = note;
