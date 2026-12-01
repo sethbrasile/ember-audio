@@ -117,23 +117,35 @@ module('Unit | Mixin | connectable', function () {
     assert.expect(6);
     const rate = 44100;
     const audioContext = new OfflineAudioContext(2, 4096, rate);
-    const oscillator = Oscillator.create({
-      audioContext,
-      frequency: rate / 128,
-      gain: 0.5,
-    });
+    const settings = { frequency: rate / 128, gain: 0.5 };
+    const oscillator = Oscillator.create({ audioContext, ...settings });
     oscillator.play();
-    const atEdit = audioContext.suspend(1024 / rate);
-    const rendering = audioContext.startRendering();
-    await atEdit;
+    let rendering;
+    let control;
+    if (audioContext.suspend) {
+      const atEdit = audioContext.suspend(1024 / rate);
+      rendering = audioContext.startRendering();
+      await atEdit;
+    } else {
+      // Firefox cannot pause an offline render. Measure the original route
+      // separately, then edit the started source before its render begins.
+      const reference = new OfflineAudioContext(2, 4096, rate);
+      Oscillator.create({ audioContext: reference, ...settings }).play();
+      control = await reference.startRendering();
+    }
     oscillator.removeConnection('panner');
     oscillator.stopAt(3072 / rate);
-    await audioContext.resume();
+    if (rendering) {
+      await audioContext.resume();
+    } else {
+      rendering = audioContext.startRendering();
+    }
     const rendered = await rendering;
 
     for (const channel of [0, 1]) {
       const samples = rendered.getChannelData(channel);
-      const before = Math.max(...samples.subarray(256, 768));
+      const original = (control || rendered).getChannelData(channel);
+      const before = Math.max(...original.subarray(256, 768));
       const after = Math.max(...samples.subarray(1536, 2560));
       assert.ok(Math.abs(before - 0.5 * Math.SQRT1_2) < 0.001, 'panned output');
       assert.ok(Math.abs(after - 0.5) < 0.001, 'one direct output');
