@@ -150,7 +150,8 @@ export default Mixin.create({
    * time") when the audio source should be stopped.
    */
   _stop(stopAt) {
-    const node = this.getNodeFrom('audioSource');
+    // The current route can have a different source by the time stop is called.
+    const node = this._lastStartedSource || this.getNodeFrom('audioSource');
     const currentTime = this.get('audioContext.currentTime');
 
     if (node) {
@@ -185,6 +186,7 @@ export default Mixin.create({
     const node = this.getNodeFrom('audioSource');
 
     node.start(playAt, this.get('startOffset'));
+    this._lastStartedSource = node;
 
     this.set('_startedPlayingAt', playAt);
 
