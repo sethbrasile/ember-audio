@@ -409,6 +409,9 @@ module('Unit | Real audio', function () {
     const sound = newSound(ctx);
     const route = ArrayProxy.create({ content: A(sound.connections.toArray()) });
     sound.set('connections', route);
+    const trim = Connection.create({ name: 'trim', source: 'audioContext', createCommand: 'createGain' });
+    route.insertAt(1, trim);
+    assert.ok(trim.node, 'direct insertion creates the node immediately');
     sound.play();
     sound.removeConnection('panner');
 
