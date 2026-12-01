@@ -1,5 +1,6 @@
 import EmberError from '@ember/error';
 import { A } from '@ember/array';
+import ArrayProxy from '@ember/array/proxy';
 import { on } from '@ember/object/evented';
 import { set, get } from '@ember/object';
 import Mixin from '@ember/object/mixin';
@@ -35,6 +36,21 @@ function releaseLink(link, disconnect) {
     }
   }
   link.users--;
+}
+
+function currentRoute(connections) {
+  if (!(connections instanceof ArrayProxy)) {
+    return connections;
+  }
+
+  // Some Ember versions notify [] observers before the proxy refreshes its
+  // objectAt cache. Read its arranged order and preserve subclass transforms.
+  const count = get(connections, 'arrangedContent.length') || 0;
+  const route = [];
+  for (let index = 0; index < count; index++) {
+    route.push(connections.objectAtContent(index));
+  }
+  return route;
 }
 
 /**
@@ -238,7 +254,7 @@ export default Mixin.create({
    * @param {boolean} forPlayback Whether to prepare the nodes for a new play.
    */
   wireConnections(forPlayback = true) {
-    const connections = this.connections;
+    const connections = currentRoute(this.connections);
     if (!this._wiredLinks) {
       this._wiredLinks = new Set();
       this._configuredNodes = new WeakMap();

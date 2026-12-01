@@ -79,14 +79,26 @@ module('Unit | Mixin | connectable', function () {
     );
   });
 
-  test('a routing array can be an Ember ArrayProxy', async function (assert) {
+  test('a direct ArrayProxy edit immediately changes the playing route', async function (assert) {
     const audioContext = new OfflineAudioContext(2, 2048, 44100);
     const sound = constantSound(audioContext);
-    sound.set('connections', ArrayProxy.create({ content: sound.connections }));
-    sound.removeConnection('panner');
+    const route = ArrayProxy.create({
+      content: A(sound.connections.toArray()),
+    });
+    sound.set('connections', route);
     sound.play();
+    const trim = Connection.create({
+      name: 'trim',
+      source: 'audioContext',
+      createCommand: 'createGain',
+    });
+    route.insertAt(1, trim);
+    assert.ok(trim.node, 'direct insertion creates the node immediately');
+    trim.node.gain.value = 0.25;
+    sound.removeConnection('panner');
     const rendered = await audioContext.startRendering();
-    assert.strictEqual(rendered.getChannelData(0)[1024], 1);
+    assert.strictEqual(rendered.getChannelData(0)[1024], 0.25);
+    assert.strictEqual(rendered.getChannelData(1)[1024], 0.25);
   });
 
   test('an oscillator can stop immediately after a live routing edit', async function (assert) {
