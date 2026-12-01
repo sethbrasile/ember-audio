@@ -187,28 +187,58 @@ export default Mixin.create({
    * @method _watchConnectionChanges
    */
   _watchConnectionChanges() {
-    this.wireConnections();
+    this.wireConnections(false);
   },
 
   /**
-   * Gets the array of Connection instances from the connections array and
-   * returns the same array, having created any AudioNode instances that needed
-   * to be created, and having connected the AudioNode instances to one another
-   * in the order in which they were present in the connections array.
+   * Creates, configures and connects the nodes in their routing order.
+   * Playback creates fresh one-shot nodes and applies the play settings.
+   * A routing edit keeps existing nodes and their scheduled automation.
    *
    * @protected
    * @method wireConnections
    *
-   * @return {array|Connection} Array of Connection instances collected from the
-   * connections array, created, connected, and ready to play.
+   * @param {boolean} forPlayback Whether to prepare the nodes for a new play.
    */
-  wireConnections() {
-    const createNode = this._createNode.bind(this);
-    const setAttrsOnNode = this._setAttrsOnNode.bind(this);
-    const wireConnection = this._wireConnection;
-    const connections = this.connections;
+  wireConnections(forPlayback = true) {
+    const lastWiring = this._lastWiring || (this._lastWiring = new WeakMap());
+    const connections = this.connections.map((connection) => {
+      if (forPlayback || !connection.node) {
+        this._createNode(connection);
+      }
+      const previous = lastWiring.get(connection);
+      if (forPlayback || !previous || previous.node !== connection.node) {
+        this._setAttrsOnNode(connection);
+      }
+      return connection;
+    });
 
-    connections.map(createNode).map(setAttrsOnNode).map(wireConnection);
+    connections.forEach((connection, index) => {
+      const { node, createdOnPlay } = connection;
+      const next = connections[index + 1];
+      const nextNode = next && next.node;
+      const previous = lastWiring.get(connection);
+      // A rerouted one-shot source must stop feeding its old first effect.
+      // During replay the older voice keeps its route until it finishes.
+      if (
+        createdOnPlay &&
+        previous &&
+        previous.node === node &&
+        previous.nextNode &&
+        previous.nextNode !== nextNode
+      ) {
+        try {
+          node.disconnect(previous.nextNode, 0, 0);
+        } catch (error) {
+          if (error.name !== 'InvalidAccessError') {
+            throw error;
+          }
+          // The consuming app already disconnected this link.
+        }
+      }
+      this._wireConnection(connection, index, connections);
+      lastWiring.set(connection, { node, nextNode });
+    });
   },
 
   /**
