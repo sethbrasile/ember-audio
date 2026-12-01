@@ -293,7 +293,8 @@ module('Unit | Service | audio', function (hooks) {
     const sound = service.createWhiteNoise();
     track.get('sounds').add(sound);
     track.play();
-    assert.true(sound.get('isPlaying'));
+    // eslint-disable-next-line qunit/no-assert-equal-boolean -- QUnit 2.9 in the Node 6 host predates assert.true.
+    assert.strictEqual(sound.get('isPlaying'), true);
   });
 
   for (const evict of [true, false]) {

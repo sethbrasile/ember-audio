@@ -58,4 +58,8 @@ diff -u "$work/published.lock" "$work/candidate.lock"
 rm -rf node_modules
 yarn install --offline --frozen-lockfile --non-interactive
 diff -qr --exclude=node_modules "$work/package" node_modules/ember-audio
+mkdir -p tests/unit/services tests/helpers
+cp "$repo/tests/unit/services/audio-test.js" tests/unit/services/
+cp "$repo/tests/helpers/wav.js" tests/helpers/
 run_browser candidate
+grep -Eq '^ok .*Unit \| Service \| audio: a beat track registers only when every sample can play$' "$work/candidate.log"
