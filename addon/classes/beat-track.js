@@ -130,7 +130,7 @@ const BeatTrack = Sampler.extend({
   _callPlayMethodOnBeats(method, bpm, noteType = 1 / 4) {
     // http://bradthemad.org/guitar/tempo_explanation.php
     const duration = (240 * noteType) / bpm;
-    this.beats.map((beat, idx) => beat[method](idx * duration));
+    this.get('beats').map((beat, idx) => beat[method](idx * duration));
   },
 });
 

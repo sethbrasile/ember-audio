@@ -17,7 +17,18 @@ import {
   frequencyMap,
 } from 'ember-audio/utils';
 
+import StereoPannerNode from 'ember-audio/utils/stereo-panner-node';
+
 const AudioContext = window.AudioContext || window.webkitAudioContext;
+
+// Attach both handlers to the browser promise immediately. Older Ember can
+// report a failed native request as unhandled while RSVP is adopting it.
+// Calling fetch inside the executor also gives missing fetch the same error path.
+function fetchAudio(src) {
+  return new Promise((resolve, reject) =>
+    window.fetch(src).then(resolve, reject)
+  );
+}
 
 // Polyfill AudioContext for Safari
 // https://gist.github.com/jakearchibald/131d7101b134b6f7bed1d8320e4da599
@@ -259,7 +270,7 @@ export default Service.extend({
        * of Note instances.
        */
       async asNoteArray() {
-        const response = await fetch(src);
+        const response = await fetchAudio(src);
         const json = await response.json();
         return createNoteArray(json);
       },
@@ -538,7 +549,7 @@ export default Service.extend({
       return resolve(register.get(name));
     }
 
-    return fetch(src)
+    return fetchAudio(src)
       .then((response) => response.arrayBuffer())
       .then((arrayBuffer) => audioContext.decodeAudioData(arrayBuffer))
       .then((audioBuffer) => {
@@ -601,7 +612,7 @@ export default Service.extend({
     fontsRegister.set(instrumentName, Font.create());
 
     return (
-      fetch(src)
+      fetchAudio(src)
         .then((response) => response.text())
 
         // Strip extraneous stuff from soundfont (which is currently a long string)

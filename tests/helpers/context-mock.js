@@ -13,6 +13,7 @@ const NodeObject = EmberObject.extend({
   gain: null,
 
   _init: on('init', function () {
+    this.destinations = new Set();
     if (!this.pan) {
       this.pan = { value: null };
     }
@@ -24,13 +25,11 @@ const NodeObject = EmberObject.extend({
 
   connect(obj) {
     this.set('connectCalled', true);
-    this.set('connectedObject', obj);
+    this.destinations.add(obj);
   },
 
   disconnect(obj) {
-    if (this.connectedObject === obj) {
-      this.set('connectedObject', null);
-    }
+    this.destinations.delete(obj);
   },
 
   start(time) {

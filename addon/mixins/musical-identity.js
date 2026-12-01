@@ -77,11 +77,9 @@ export default Mixin.create({
    */
   frequency: computed('identifier', {
     get() {
-      const identifier = this.identifier;
+      const identifier = this.get('identifier');
 
-      if (identifier) {
-        return frequencyMap[identifier];
-      }
+      return identifier ? frequencyMap[identifier] : undefined;
     },
 
     set(key, value) {
@@ -91,6 +89,7 @@ export default Mixin.create({
           return value;
         }
       }
+      return undefined;
     },
   }),
 

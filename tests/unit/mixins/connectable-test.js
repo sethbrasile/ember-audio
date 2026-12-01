@@ -66,17 +66,14 @@ module('Unit | Mixin | connectable', function () {
 
     sound.connections.insertAt(1, effect);
     assert.ok(effect.node);
-    assert.strictEqual(
-      sound.getNodeFrom('audioSource').connectedObject,
-      effect.node
-    );
-    assert.strictEqual(effect.node.connectedObject, sound.getNodeFrom('gain'));
+    const source = sound.getNodeFrom('audioSource');
+    const gain = sound.getNodeFrom('gain');
+    assert.deepEqual([...source.destinations], [effect.node]);
+    assert.deepEqual([...effect.node.destinations], [gain]);
 
     sound.removeConnection('meter');
-    assert.strictEqual(
-      sound.getNodeFrom('audioSource').connectedObject,
-      sound.getNodeFrom('gain')
-    );
+    assert.deepEqual([...source.destinations], [gain]);
+    assert.strictEqual(effect.node.destinations.size, 0);
   });
 
   test('a direct ArrayProxy edit immediately changes the playing route', async function (assert) {

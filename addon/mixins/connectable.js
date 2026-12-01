@@ -1,4 +1,3 @@
-import EmberError from '@ember/error';
 import { A } from '@ember/array';
 import ArrayProxy from '@ember/array/proxy';
 import { on } from '@ember/object/evented';
@@ -178,13 +177,10 @@ export default Mixin.create({
    * @param value {string} The value that the property should be set to.
    */
   update(key, value) {
-    this.connections.map((connection) => {
-      connection.get('onPlaySetAttrsOnNode').map((attr) => {
-        const path = get(attr, 'relativePath');
-
-        if (key === path) {
-          const pathChunks = path.split('.');
-          connection.get('node')[pathChunks.pop()].value = value;
+    this.connections.forEach((connection) => {
+      connection.get('onPlaySetAttrsOnNode').forEach((attr) => {
+        if (key === attr.relativePath && attr.attrNameOnNode) {
+          set(connection.node, attr.attrNameOnNode, value);
         }
       });
     });
@@ -339,7 +335,7 @@ export default Mixin.create({
     } else if (createCommand && source) {
       connection.node = this.get(source)[createCommand]();
     } else if (!connection.node) {
-      throw new EmberError(
+      throw new Error(
         `ember-audio: The ${name} connection is not configured correctly. Please fix this connection.`
       );
     }
@@ -361,56 +357,40 @@ export default Mixin.create({
    * attrs set.
    */
   _setAttrsOnNode(connection) {
-    connection.get('onPlaySetAttrsOnNode').map((attr) => {
-      const { attrNameOnNode, relativePath, value } = attr;
-      const attrValue =
-        relativePath && this.get(relativePath) ? this.get(relativePath) : value;
+    const currentTime = this.get('audioContext.currentTime');
 
-      if (connection.node && attrNameOnNode && attrValue) {
+    connection.get('onPlaySetAttrsOnNode').forEach((attr) => {
+      const { attrNameOnNode, relativePath, value } = attr;
+      const fromSound = relativePath ? this.get(relativePath) : undefined;
+      const attrValue = fromSound == null ? value : fromSound;
+
+      if (connection.node && attrNameOnNode && attrValue != null) {
         set(connection.node, attrNameOnNode, attrValue);
       }
     });
 
-    this._setConnectionValues(connection, 'exponentialRampToValuesAtTime');
-    this._setConnectionValues(connection, 'linearRampToValuesAtTime');
-    this._setConnectionValues(connection, 'setValuesAtTime');
-    this._setConnectionValues(connection, 'startingValues', 'setValueAtTime');
+    connection.get('exponentialRampToValuesAtTime').forEach((step) => {
+      connection.node[step.key].exponentialRampToValueAtTime(
+        step.value,
+        currentTime + (step.endTime || 0)
+      );
+    });
+    connection.get('linearRampToValuesAtTime').forEach((step) => {
+      connection.node[step.key].linearRampToValueAtTime(
+        step.value,
+        currentTime + (step.endTime || 0)
+      );
+    });
+    connection.get('setValuesAtTime').forEach((step) => {
+      connection.node[step.key].setValueAtTime(
+        step.value,
+        currentTime + (step.startTime || 0)
+      );
+    });
+    connection.get('startingValues').forEach((step) => {
+      connection.node[step.key].setValueAtTime(step.value, currentTime);
+    });
 
     return connection;
-  },
-
-  /**
-   * Gets a Connection instance's `onPlaySetAttrsOnNode` and sets them on it's
-   * node.
-   *
-   * @private
-   * @method _setConnectionValues
-   *
-   * @param {Connection} connection The Connection instance that needs it's
-   * node's attrs set.
-   *
-   * @param {string} attr The attr that needs it's values set. By default, the
-   * method called to set this attr's value is identical in name, but the word
-   * "Values" is singularized. In the example, `someKey` is a key that
-   * comes from `onPlaySetAttrsOnNode`.
-   *
-   * @example
-   *   // this
-   *   this._setConnectionValues(connection, 'setValuesAtTime');
-   *   // ends up like
-   *   connection.node.someKey.setValueAtTime(value, time);
-   *
-   * @param {string} optionalMethodKey Optionally specifies the method which
-   * should be called to set the attr. This would override the `setValueAtTime
-   * method in the example.
-   */
-  _setConnectionValues(connection, attr, optionalMethodKey) {
-    const currentTime = this.get('audioContext.currentTime');
-
-    connection.get(attr).map((opts) => {
-      const time = currentTime + (opts.endTime || 0);
-      attr = optionalMethodKey || attr.replace('Values', 'Value');
-      connection.node[opts.key][attr](opts.value, time);
-    });
   },
 });
