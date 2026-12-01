@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - v1
+      - pending/v1-audio-controls
   pull_request:
     branches:
       - v1
