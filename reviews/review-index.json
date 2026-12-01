@@ -13,6 +13,20 @@
         "low": 0
       },
       "structuralPatterns": []
+    },
+    {
+      "date": "2026-12-01",
+      "type": "deep-review",
+      "mode": "pre-delivery",
+      "scope": "1.0.2 stable patch and post-PR-68 1.1.0-beta.0 user upgrade from 1.0.1",
+      "file": "2026-12-01-post-1.0.1-release-review.md",
+      "counts": {
+        "critical": 0,
+        "high": 4,
+        "medium": 5,
+        "low": 1
+      },
+      "structuralPatterns": []
     }
   ],
   "patterns": {}
