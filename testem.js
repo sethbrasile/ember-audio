@@ -1,6 +1,7 @@
 module.exports = {
   test_page: 'tests/index.html?hidepassed&coverage',
   disable_watching: true,
+  browser_start_timeout: 120,
   launch_in_ci: [
     'Chrome'
   ],

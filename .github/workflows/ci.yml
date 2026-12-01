@@ -19,6 +19,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  pack:
+    name: Pack release candidate
+    runs-on: ubuntu-latest
+    outputs:
+      filename: ${{ steps.pack.outputs.filename }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Create the npm tarball
+        id: pack
+        run: |
+          filename="$(npm pack --silent --ignore-scripts --pack-destination "$RUNNER_TEMP")"
+          sha256sum "$RUNNER_TEMP/$filename"
+          echo "filename=$filename" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ember-audio-package
+          path: ${{ runner.temp }}/${{ steps.pack.outputs.filename }}
+          if-no-files-found: error
+
   suite:
     name: "Own suite, Ember ${{ matrix.ember }}, Node ${{ matrix.node }}"
     runs-on: ubuntu-latest
@@ -52,6 +76,7 @@ jobs:
         run: scripts/test-ember.sh ${{ matrix.ember != 'locked' && matrix.ember || '' }}
 
   consumer:
+    needs: pack
     name: "Consuming app, Ember CLI ${{ matrix.cli }}, Ember ${{ matrix.ember }}, Node ${{ matrix.node }}"
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -73,8 +98,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: ember-audio-package
+          path: ${{ runner.temp }}/ember-audio-package
       - name: Run the addon's tests inside a new app
         run: scripts/test-consumer.sh ${{ matrix.cli }} ${{ matrix.ember }}
         env:
+          CONSUMER_TARBALL: ${{ runner.temp }}/ember-audio-package/${{ needs.pack.outputs.filename }}
           TEST_BROWSERS: ${{ matrix.browsers }}
           MOZ_HEADLESS: "1"

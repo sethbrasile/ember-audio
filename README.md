@@ -44,6 +44,18 @@ ember-audio works whether Ember's `default-async-observers` optional feature is 
 * Visit your app at http://localhost:4200/ember-audio/.
 
 
+Upgrading from 1.0.1 to 1.0.2
+------------------------------------------------------------------------------
+
+Negative pan values now move sounds and samples to the left. Use `-1` for
+full left, `0` for center, and `1` for full right. If you used a negative
+value and want to keep the centered sound you heard in 1.0.1, use `0`.
+
+An oscillator created with `gain: 0` starts muted. Filter resonance accepts
+zero as well. For example, `oscillator.update('lowpass.q', 2)` changes the
+resonance of an existing low-pass filter while the oscillator plays.
+
+
 Upgrading from 1.0.0 to 1.0.1
 ------------------------------------------------------------------------------
 
