@@ -4,10 +4,15 @@
 set -euo pipefail
 cli="${1:?Ember CLI version required}"
 runtime="${2:?Ember runtime major.minor required}"
-archive="$(realpath "${3:?Path to the candidate tarball required}")"
+source_archive="$(realpath "${3:?Path to the candidate tarball required}")"
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+# Yarn 1 can reuse a local tarball with the same basename and version. Give
+# each build its own filename even when a developer rebuilds the same version.
+digest="$(sha256sum "$source_archive" | cut -d ' ' -f 1)"
+archive="$work/candidate-$digest.tgz"
+cp "$source_archive" "$archive"
 cd "$work"
 npx --yes "ember-cli@$cli" new consumer --skip-npm --skip-git --no-welcome
 cd consumer
