@@ -241,6 +241,136 @@ module('Unit | Service | audio', function (hooks) {
     assert.strictEqual(service.getBeatTrack('unit-beats'), undefined);
   });
 
+  test('a beat track registers only when every sample can play', async function (assert) {
+    const service = this.owner.lookup('service:audio');
+    const name = 'unit-retried-beats';
+    const tone = this.urlFor(wav(0.1));
+    const cached = await service.load(tone).asSound(name + '0');
+    const failed = service
+      .load([tone, tone, this.urlFor('invalid')])
+      .asBeatTrack(name);
+    assert.ok(failed instanceof RSVPPromise);
+    assert.strictEqual(await failed, undefined);
+    assert.strictEqual(service.getBeatTrack(name), undefined);
+    assert.strictEqual(service.getSound(name + '0'), cached);
+    assert.strictEqual(service.getSound(name + '1'), undefined);
+    assert.strictEqual(service.getSound(name + '2'), undefined);
+
+    const retried = await service.load([tone, tone, tone]).asBeatTrack(name);
+    const samples = Array.from(retried.get('sounds'));
+    assert.strictEqual(samples[0], cached);
+    assert.deepEqual(
+      samples,
+      [0, 1, 2].map((i) => service.getSound(name + i))
+    );
+    assert.strictEqual(service.getBeatTrack(name), retried);
+    retried.play();
+
+    const replacement = await service
+      .load([tone, tone, tone, this.urlFor('invalid')])
+      .asBeatTrack(name);
+    assert.strictEqual(replacement, undefined);
+    assert.strictEqual(service.getSound(name + '3'), undefined);
+    assert.strictEqual(
+      service.getBeatTrack(name),
+      retried,
+      'a failed replacement preserves the last playable track'
+    );
+    service.removeFromRegister('beatTrack', name);
+    assert.strictEqual(
+      service.getSound(name + '0'),
+      cached,
+      'removing a track retains registered sounds'
+    );
+  });
+
+  test('an initially empty beat track can be populated and played', async function (assert) {
+    const service = this.owner.lookup('service:audio');
+    const name = 'unit-empty-beats';
+    const track = await service.load([]).asBeatTrack(name);
+    assert.strictEqual(service.getBeatTrack(name), track);
+    assert.strictEqual(track.get('sounds').size, 0);
+    const sound = service.createWhiteNoise();
+    track.get('sounds').add(sound);
+    track.play();
+    assert.true(sound.get('isPlaying'));
+  });
+
+  for (const evict of [true, false]) {
+    test(`the newest beat track owns its samples ${
+      evict ? 'after eviction' : 'during overlapping loads'
+    }`, async function (assert) {
+      const service = this.owner.lookup('service:audio');
+      const name = 'unit-overlap-beats-' + evict;
+      const fetch = window.fetch;
+      let finish;
+      window.fetch = () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        });
+      const older = service.load(['slow.wav']).asBeatTrack(name);
+      if (evict) service.removeFromRegister('beatTrack', name);
+      window.fetch = fetch;
+      const newest = await service
+        .load([this.urlFor(wav(0.2))])
+        .asBeatTrack(name);
+      finish(new Response(wav(0.1)));
+      const original = await older;
+      const [oldSample] = original.get('sounds');
+      const [newSample] = newest.get('sounds');
+      assert.ok(Math.abs(oldSample.get('duration.raw') - 0.1) < 0.001);
+      assert.ok(Math.abs(newSample.get('duration.raw') - 0.2) < 0.001);
+      assert.strictEqual(service.getBeatTrack(name), newest);
+      assert.strictEqual(service.getSound(name + '0'), newSample);
+    });
+  }
+
+  test('removing an unfinished beat track leaves its new samples unregistered', async function (assert) {
+    const service = this.owner.lookup('service:audio');
+    const name = 'unit-removed-beats';
+    const load = service.load([this.urlFor(wav(0.1))]).asBeatTrack(name);
+    service.removeFromRegister('beatTrack', name);
+    const track = await load;
+    assert.strictEqual(
+      track.get('sounds').size,
+      1,
+      'the caller can still use the track'
+    );
+    assert.strictEqual(service.getBeatTrack(name), undefined);
+    assert.strictEqual(service.getSound(name + '0'), undefined);
+  });
+
+  test('finishing a beat track preserves eviction of a previously cached sample', async function (assert) {
+    const service = this.owner.lookup('service:audio');
+    const name = 'unit-evicted-beat-sample';
+    const url = this.urlFor(wav(0.1));
+    const cached = await service.load(url).asSound(name + '0');
+    const load = service.load([url, url]).asBeatTrack(name);
+    service.removeFromRegister('sound', name + '0');
+    const [first, second] = (await load).get('sounds');
+    assert.strictEqual(first, cached);
+    assert.strictEqual(service.getSound(name + '0'), undefined);
+    assert.strictEqual(service.getSound(name + '1'), second);
+  });
+
+  test('a beat track reuses a standalone sound registered while it loads', async function (assert) {
+    const service = this.owner.lookup('service:audio');
+    const name = 'unit-standalone-race';
+    const fetch = window.fetch;
+    let finish;
+    window.fetch = () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      });
+    const load = service.load(['slow.wav']).asBeatTrack(name);
+    window.fetch = fetch;
+    const known = await service.load(this.urlFor(wav(0.2))).asSound(name + '0');
+    finish(new Response(wav(0.1)));
+    const [member] = (await load).get('sounds');
+    assert.strictEqual(member, known);
+    assert.strictEqual(service.getSound(name + '0'), known);
+  });
+
   test('load().asFont decodes each note of a soundfont', async function (assert) {
     let service = this.owner.lookup('service:audio');
 

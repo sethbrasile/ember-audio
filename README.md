@@ -43,7 +43,7 @@ Existing apps with locked dependencies can keep their Node version. A classic Em
 
 - Creating an oscillator with `gain: 0` starts it muted. Negative pan values move sound left. If you relied on the previous centered output, use `changePanTo(0)`.
 - Oscillator filters accept `q` for resonance. Live updates such as `osc.update('highpass.q', 2)` target the same filter parameter used at creation.
-- After awaiting `audio.load(urls).asBeatTrack(name)`, you can retrieve the track with `audio.getBeatTrack(name)`.
+- After awaiting `audio.load(urls).asBeatTrack(name)`, you can retrieve the track with `audio.getBeatTrack(name)`. If a sample fails to load, the call resolves to `undefined` and you can retry. Removing a track while it loads keeps it out of the register.
 - Concurrent calls to `asFont(name)` wait for the same decoded font. After a failed load, you can retry with the same name.
 
 ### Upgrading from 1.0.0

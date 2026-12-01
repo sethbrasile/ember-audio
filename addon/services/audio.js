@@ -20,6 +20,7 @@ import StereoPannerNode from 'ember-audio/utils/stereo-panner-node';
 
 const AudioContext = window.AudioContext || window.webkitAudioContext;
 const pendingFonts = new WeakMap();
+const pendingBeatTracks = new WeakMap();
 
 // Attach both handlers to the browser promise immediately. Older Ember can
 // report a failed native request as unhandled while RSVP is adopting it.
@@ -217,23 +218,28 @@ export default Service.extend({
        * @param {string} name The name that this BeatTrack instance will be
        * registered as in the "_beatTracks" register
        *
-       * @return {promise|Track} Returns a promise that resolves to a BeatTrack
-       * instance. The promise resolves when the BeatTrack instance's AudioBuffer
-       * (audio data) is finished loading.
+       * @return {promise|BeatTrack} Resolves to the track once all samples are
+       * ready, or undefined if a sample fails. An empty list creates an
+       * empty track that can be populated through its sounds Set. Only the
+       * newest request under a name registers its track and newly loaded
+       * sounds. Removing the track while it loads cancels registration. An
+       * older caller still receives its own playable track on success.
+       * Already registered sounds named `name0`, `name1`, etc. are reused.
+       * Remove a sound from its own register to reload that sample.
        */
       asBeatTrack(name) {
         return _loadBeatTrack(name, src);
       },
 
       /*
-       * Creates a font instance from a src URL.
+       * Loads a playable soundfont from a URL. Concurrent callers for the
+       * same name share the pending load.
        *
        * @param {string} name The name that this font will be registered as in
        * the "_fonts" register.
        *
-       * @return {promise|array} Returns a promise that resolves to an Array of
-       * sorted note names. The promise resolves when the soundfont file is
-       * finished loading and it's audio data has been successfully decoded.
+       * @return {promise|Font} Resolves to the Font with its decoded notes.
+       * A failed load resolves to undefined and can be retried.
        */
       asFont(name) {
         return _loadFont(name, src);
@@ -466,6 +472,9 @@ export default Service.extend({
    */
   removeFromRegister(type, name) {
     const register = this._getRegisterFor(type);
+    if (type === 'beatTrack' && pendingBeatTracks.has(register)) {
+      pendingBeatTracks.get(register).delete(name);
+    }
     register.delete(name);
   },
 
@@ -541,7 +550,7 @@ export default Service.extend({
    * @return {promise|Sound|Track|BeatTrack} Returns a promise which resolves
    * to an instance of a Sound, Track, or BeatTrack
    */
-  _load(name, src, type) {
+  _load(name, src, type, targetRegister) {
     const audioContext = this.get('audioContext');
     const register = this._getRegisterFor(type);
 
@@ -558,7 +567,7 @@ export default Service.extend({
           audioContext,
           name,
         });
-        register.set(name, sound);
+        (targetRegister || register).set(name, sound);
         return sound;
       })
       .catch((err) => {
@@ -648,13 +657,53 @@ export default Service.extend({
    */
   _loadBeatTrack(name, srcArray) {
     const audioContext = this.get('audioContext');
-
-    return this._createSoundsArray(name, srcArray).then((soundsArray) => {
-      const sounds = new Set(soundsArray);
-      const track = BeatTrack.create({ sounds, audioContext, name });
-      this._beatTracks.set(name, track);
-      return track;
-    });
+    const register = this._beatTracks;
+    if (!pendingBeatTracks.has(register)) {
+      pendingBeatTracks.set(register, new Map());
+    }
+    const pending = pendingBeatTracks.get(register);
+    const memberNames = srcArray.map((src, i) => `${name}${i}`);
+    // Stage new samples privately. A failure, eviction, or newer request must
+    // leave both the track and its public sound entries as it found them.
+    const staged = new Map();
+    const requests = srcArray.map((src, i) =>
+      this._load(memberNames[i], src, 'sound', staged)
+    );
+    const load = all(requests)
+      .then((samples) => {
+        if (samples.some((sample) => !sample)) {
+          return undefined;
+        }
+        const current = pending.get(name) === load;
+        if (current) {
+          // A standalone load may have registered a sample during decoding.
+          // Reuse it just as a subsequent asSound(name) would.
+          samples = samples.map(
+            (sample, index) => this._sounds.get(memberNames[index]) || sample
+          );
+        }
+        const track = BeatTrack.create({
+          sounds: new Set(samples),
+          audioContext,
+          name,
+        });
+        if (current) {
+          staged.forEach((sample, name) => {
+            if (!this._sounds.has(name)) {
+              this._sounds.set(name, sample);
+            }
+          });
+          register.set(name, track);
+        }
+        return track;
+      })
+      .finally(() => {
+        if (pending.get(name) === load) {
+          pending.delete(name);
+        }
+      });
+    pending.set(name, load);
+    return load;
   },
 
   /**
