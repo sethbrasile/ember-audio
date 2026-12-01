@@ -17,6 +17,12 @@ const NodeObject = EmberObject.extend({
     this.set('connectedObject', obj);
   },
 
+  disconnect(obj) {
+    if (this.get('connectedObject') === obj) {
+      this.set('connectedObject', null);
+    }
+  },
+
   start(time) {
     this.set('startTime', time);
     this.set('startCalled', true);

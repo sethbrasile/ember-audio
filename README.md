@@ -31,11 +31,36 @@ contact me via `@sethbrasile` on the ember community slack, or via email.
 Compatibility
 ------------------------------------------------------------------------------
 
-* Ember.js v2.18 or above
-* Ember CLI v2.13 or above
+* Ember.js v2.18 through v7.4
+* Ember CLI v3.8 through v7.4, with either the classic build or Vite
+* Ember CLI v2.13 through v3.7 probably work, but aren't tested
+* Node.js v10 or above (v6 and v8 still work too)
+  * On Node.js below v20, a new install with yarn stops on an engine check, because some of `ember-cli-babel` 7's current dependencies require Node.js v20. Install with `yarn add --dev ember-audio --ignore-engines` (the addon itself runs fine there)
+* Should work in any browser with the Web Audio API and `fetch`. Tested in Chrome and Firefox; Safari isn't tested
+
+ember-audio works whether Ember's `default-async-observers` optional feature is on or off.
 
 * `ember serve`
 * Visit your app at http://localhost:4200/ember-audio/.
+
+
+Upgrading from 1.0.0 to 1.0.1
+------------------------------------------------------------------------------
+
+Audio loads now use `window.fetch`. If your app uses `import fetch from 'fetch'`
+and relied on ember-audio to install `ember-fetch`, add `ember-fetch` to your
+app's own dependencies.
+
+If you mock audio requests in tests, make sure your mock intercepts
+`window.fetch`. With Pretender 2.0.0 the request reached the network.
+Pretender 2.1.0, 2.1.2, and 3.4.7 intercepted it.
+
+Ember's `settled()` can finish while audio is still loading. To wait for a
+decoded sound, await the promise returned by `asSound()` before asserting on it.
+
+```js
+const sound = await audio.load('/audio/kick.wav').asSound('kick');
+```
 
 
 Usage
