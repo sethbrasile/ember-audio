@@ -81,6 +81,51 @@ module('Unit | Real audio', function () {
     near(assert, peak(rendered, 1), right, 'right channel');
   });
 
+  test('a sampler can pan a sound to the left on its first play', async function (assert) {
+    const ctx = offlineContext();
+    const sampler = Sampler.create({
+      sounds: new Set([newSound(ctx)]),
+      gain: 0.5,
+      pan: -0.25
+    });
+
+    sampler.play();
+
+    const rendered = await ctx.startRendering();
+    const [left, right] = pannedPeaks(0.5, -0.25);
+    near(assert, peak(rendered, 0), left, 'left channel');
+    near(assert, peak(rendered, 1), right, 'right channel');
+  });
+
+  test('pan clamps to the left and right edges', function (assert) {
+    const sound = newSound(offlineContext());
+    sound.changePanTo(-2);
+    assert.strictEqual(sound.getNodeFrom('panner').pan.value, -1);
+    sound.changePanTo(2);
+    assert.strictEqual(sound.getNodeFrom('panner').pan.value, 1);
+  });
+
+  test('an oscillator created with zero gain is silent on first play', async function (assert) {
+    const ctx = offlineContext();
+    const oscillator = Oscillator.create({ audioContext: ctx, frequency: 440, gain: 0 });
+    oscillator.play();
+
+    const rendered = await ctx.startRendering();
+    assert.strictEqual(peak(rendered, 0), 0, 'left channel is silent');
+    assert.strictEqual(peak(rendered, 1), 0, 'right channel is silent');
+  });
+
+  test('a filter accepts zero resonance at startup and live updates', function (assert) {
+    const oscillator = Oscillator.create({
+      audioContext: offlineContext(),
+      lowpass: { frequency: 1200, q: 0 }
+    });
+    oscillator.play();
+    assert.strictEqual(oscillator.getNodeFrom('lowpass').Q.value, 0);
+    oscillator.update('lowpass.q', 2);
+    assert.strictEqual(oscillator.getNodeFrom('lowpass').Q.value, 2);
+  });
+
   test('a sound started before observers settle can still be stopped', async function (assert) {
     const ctx = offlineContext();
     const sound = newSound(ctx);

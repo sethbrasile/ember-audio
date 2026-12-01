@@ -131,7 +131,7 @@ const Sound = EmberObject.extend(Connectable, Playable, {
    * @method changePanTo
    */
   changePanTo(value) {
-    this.getNodeFrom('panner').pan.value = withinRange(value, 0, 1);
+    this.getNodeFrom('panner').pan.value = withinRange(value, -1, 1);
   },
 
   /**
