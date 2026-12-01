@@ -1,9 +1,31 @@
 import { A } from '@ember/array';
+import ArrayProxy from '@ember/array/proxy';
 import EmberObject from '@ember/object';
 import ContextMock from '../../helpers/context-mock';
 import ConnectableMixin from 'ember-audio/mixins/connectable';
 import { Connection, Oscillator, Sound } from 'ember-audio';
 import { module, test } from 'qunit';
+
+function constantSound(audioContext) {
+  const audioBuffer = audioContext.createBuffer(
+    1,
+    audioContext.length,
+    audioContext.sampleRate
+  );
+  audioBuffer.getChannelData(0).fill(1);
+  return Sound.create({ audioContext, audioBuffer });
+}
+
+function useMaster(sound, master) {
+  sound.set(
+    'connections',
+    A([
+      sound.getConnection('audioSource'),
+      Connection.create({ name: 'master', node: master }),
+      sound.getConnection('destination'),
+    ])
+  );
+}
 
 module('Unit | Mixin | connectable', function () {
   // Replace this with your real tests.
@@ -57,6 +79,16 @@ module('Unit | Mixin | connectable', function () {
     );
   });
 
+  test('a routing array can be an Ember ArrayProxy', async function (assert) {
+    const audioContext = new OfflineAudioContext(2, 2048, 44100);
+    const sound = constantSound(audioContext);
+    sound.set('connections', ArrayProxy.create({ content: sound.connections }));
+    sound.removeConnection('panner');
+    sound.play();
+    const rendered = await audioContext.startRendering();
+    assert.strictEqual(rendered.getChannelData(0)[1024], 1);
+  });
+
   test('an oscillator can stop immediately after a live routing edit', async function (assert) {
     const audioContext = new OfflineAudioContext(1, 2048, 44100);
     const oscillator = Oscillator.create({ audioContext, frequency: 440 });
@@ -70,6 +102,100 @@ module('Unit | Mixin | connectable', function () {
     oscillator.stop();
     const rendered = await audioContext.startRendering();
     assert.true(rendered.getChannelData(0).every((sample) => sample === 0));
+  });
+
+  test('removing the panner during playback sends the oscillator to the output once', async function (assert) {
+    assert.expect(6);
+    const rate = 44100;
+    const audioContext = new OfflineAudioContext(2, 4096, rate);
+    const oscillator = Oscillator.create({
+      audioContext,
+      frequency: rate / 128,
+      gain: 0.5,
+    });
+    oscillator.play();
+    const atEdit = audioContext.suspend(1024 / rate);
+    const rendering = audioContext.startRendering();
+    await atEdit;
+    oscillator.removeConnection('panner');
+    oscillator.stopAt(3072 / rate);
+    await audioContext.resume();
+    const rendered = await rendering;
+
+    for (const channel of [0, 1]) {
+      const samples = rendered.getChannelData(channel);
+      const before = Math.max(...samples.subarray(256, 768));
+      const after = Math.max(...samples.subarray(1536, 2560));
+      assert.ok(Math.abs(before - 0.5 * Math.SQRT1_2) < 0.001, 'panned output');
+      assert.ok(Math.abs(after - 0.5) < 0.001, 'one direct output');
+      assert.true(
+        samples.subarray(3328).every((sample) => sample === 0),
+        'stopped'
+      );
+    }
+  });
+
+  test('another sound using the same master bus remains audible', async function (assert) {
+    const audioContext = new OfflineAudioContext(2, 2048, 44100);
+    const master = audioContext.createGain();
+    const a = constantSound(audioContext);
+    const b = constantSound(audioContext);
+    useMaster(a, master);
+    useMaster(b, master);
+    b.play();
+    a.removeConnection('destination');
+
+    const rendered = await audioContext.startRendering();
+    assert.strictEqual(rendered.getChannelData(0)[1024], 1);
+  });
+
+  test('the last sound to release a shared bus disconnects its output', async function (assert) {
+    const audioContext = new OfflineAudioContext(2, 2048, 44100);
+    const master = audioContext.createGain();
+    const a = constantSound(audioContext);
+    const b = constantSound(audioContext);
+    useMaster(a, master);
+    useMaster(b, master);
+    const probe = audioContext.createBufferSource();
+    probe.buffer = a.audioBuffer;
+    probe.connect(master);
+    probe.start();
+    a.removeConnection('destination');
+    b.removeConnection('destination');
+
+    const rendered = await audioContext.startRendering();
+    assert.true(rendered.getChannelData(0).every((sample) => sample === 0));
+  });
+
+  test('editing the default port preserves an app-wired right channel', async function (assert) {
+    const audioContext = new OfflineAudioContext(2, 2048, 44100);
+    const sound = constantSound(audioContext);
+    const splitter = audioContext.createChannelSplitter(2);
+    const merger = audioContext.createChannelMerger(2);
+    sound.set(
+      'connections',
+      A([
+        sound.getConnection('audioSource'),
+        sound.getConnection('panner'),
+        Connection.create({ name: 'split', node: splitter }),
+        Connection.create({ name: 'merge', node: merger }),
+        sound.getConnection('destination'),
+      ])
+    );
+    splitter.connect(merger, 1, 1);
+    const mute = audioContext.createGain();
+    mute.gain.value = 0;
+    sound.connections.insertAt(
+      3,
+      Connection.create({ name: 'mute', node: mute })
+    );
+    sound.play();
+
+    const rendered = await audioContext.startRendering();
+    assert.strictEqual(rendered.getChannelData(0)[1024], 0);
+    assert.ok(
+      Math.abs(rendered.getChannelData(1)[1024] - Math.SQRT1_2) < 0.001
+    );
   });
 
   test('a scheduled sound keeps its source, takes the new route, and overlaps a replay', async function (assert) {

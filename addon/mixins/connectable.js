@@ -5,6 +5,38 @@ import { set, get } from '@ember/object';
 import Mixin from '@ember/object/mixin';
 import { Connection } from 'ember-audio';
 
+// Web Audio coalesces identical port connections. Two sounds can therefore
+// share one physical link, for instance from a master gain to the output.
+const linksBySource = new WeakMap();
+
+function getLink(from, to) {
+  let targets = linksBySource.get(from);
+  if (!targets) {
+    targets = new WeakMap();
+    linksBySource.set(from, targets);
+  }
+  let link = targets.get(to);
+  if (!link) {
+    link = { from, to, users: 0 };
+    targets.set(to, link);
+  }
+  return link;
+}
+
+function releaseLink(link, disconnect) {
+  if (disconnect && link.users === 1) {
+    try {
+      link.from.disconnect(link.to, 0, 0);
+    } catch (error) {
+      // An app can disconnect the same link through the public AudioNode.
+      if (error.name !== 'InvalidAccessError') {
+        throw error;
+      }
+    }
+  }
+  link.users--;
+}
+
 /**
  * A mixin that allows an object to create AudioNodes and connect them together.
  * Depends on `audioContext` being available on the consuming object.
@@ -40,6 +72,11 @@ export default Mixin.create({
       '_watchConnectionChanges',
       true
     );
+    // A previously scheduled sound may finish after its Ember object dies.
+    if (this._wiredLinks) {
+      this._wiredLinks.forEach((link) => releaseLink(link, false));
+      this._wiredLinks.clear();
+    }
     this._super(...arguments);
   },
 
@@ -201,43 +238,59 @@ export default Mixin.create({
    * @param {boolean} forPlayback Whether to prepare the nodes for a new play.
    */
   wireConnections(forPlayback = true) {
-    const lastWiring = this._lastWiring || (this._lastWiring = new WeakMap());
-    const connections = this.connections.map((connection) => {
-      if (forPlayback || !connection.node) {
+    const connections = this.connections;
+    if (!this._wiredLinks) {
+      this._wiredLinks = new Set();
+      this._configuredNodes = new WeakMap();
+    }
+    const next = new Set();
+    const replacedSources = new Set();
+
+    connections.forEach((connection) => {
+      const node = connection.node;
+      if (!node || forPlayback) {
         this._createNode(connection);
       }
-      const previous = lastWiring.get(connection);
-      if (forPlayback || !previous || previous.node !== connection.node) {
+      if (
+        forPlayback ||
+        this._configuredNodes.get(connection) !== connection.node
+      ) {
         this._setAttrsOnNode(connection);
+        this._configuredNodes.set(connection, connection.node);
       }
-      return connection;
+      if (
+        forPlayback &&
+        node &&
+        node !== connection.node &&
+        connection.createdOnPlay
+      ) {
+        // Earlier plays can overlap this one, or be scheduled for the future.
+        replacedSources.add(node);
+      }
     });
 
+    let previousNode;
     connections.forEach((connection, index) => {
-      const { node, createdOnPlay } = connection;
-      const next = connections[index + 1];
-      const nextNode = next && next.node;
-      const previous = lastWiring.get(connection);
-      // A rerouted one-shot source must stop feeding its old first effect.
-      // During replay the older voice keeps its route until it finishes.
-      if (
-        createdOnPlay &&
-        previous &&
-        previous.node === node &&
-        previous.nextNode &&
-        previous.nextNode !== nextNode
-      ) {
-        try {
-          node.disconnect(previous.nextNode, 0, 0);
-        } catch (error) {
-          if (error.name !== 'InvalidAccessError') {
-            throw error;
-          }
-          // The consuming app already disconnected this link.
-        }
+      if (index > 0) {
+        next.add(getLink(previousNode, connection.node));
       }
-      this._wireConnection(connection, index, connections);
-      lastWiring.set(connection, { node, nextNode });
+      previousNode = connection.node;
+    });
+
+    this._wiredLinks.forEach((link) => {
+      if (!next.has(link)) {
+        releaseLink(link, !replacedSources.has(link.from));
+        this._wiredLinks.delete(link);
+      }
+    });
+
+    next.forEach((link) => {
+      // Reconnect even a retained link: an app may have disconnected it.
+      link.from.connect(link.to);
+      if (!this._wiredLinks.has(link)) {
+        link.users++;
+        this._wiredLinks.add(link);
+      }
     });
   },
 
@@ -343,41 +396,5 @@ export default Mixin.create({
       attr = optionalMethodKey || attr.replace('Values', 'Value');
       connection.node[opts.key][attr](opts.value, time);
     });
-  },
-
-  /**
-   * Meant to be passed to a Array.prototype.map function. Connects a Connection
-   * instance's node to the next Connection instance's node.
-   *
-   * @private
-   * @method _wireConnection
-   *
-   * @param {Connection} connection The current Connection instance in the
-   * iteration.
-   *
-   * @param {number} idx The index of the current iteration.
-   *
-   * @param {array|Connection} connections The original array of connections.
-   *
-   * @return {Connection} The input Connection instance after having it's node
-   * connected to the next Connection instance's node.
-   */
-  _wireConnection(connection, idx, connections) {
-    const nextIdx = idx + 1;
-    const currentNode = connection;
-
-    if (nextIdx < connections.length) {
-      const nextNode = connections[nextIdx];
-
-      // Assign nextConnection back to connections array.
-      // Since we're working one step ahead, we don't want
-      // each connection created twice
-      connections[nextIdx] = nextNode;
-
-      // Make the connection from current to next
-      currentNode.node.connect(nextNode.node);
-    }
-
-    return currentNode;
   },
 });
