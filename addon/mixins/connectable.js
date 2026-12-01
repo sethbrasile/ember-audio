@@ -258,10 +258,12 @@ export default Mixin.create({
       }
     });
 
+    let previousNode;
     connections.forEach((connection, index) => {
-      if (index + 1 < connections.length) {
-        next.add(getLink(connection.node, connections[index + 1].node));
+      if (index > 0) {
+        next.add(getLink(previousNode, connection.node));
       }
+      previousNode = connection.node;
     });
 
     this._wiredLinks.forEach((link) => {

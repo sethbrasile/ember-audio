@@ -1,4 +1,5 @@
 import { A } from '@ember/array';
+import ArrayProxy from '@ember/array/proxy';
 import { module, test } from 'qunit';
 import { settled } from '@ember/test-helpers';
 import { run } from '@ember/runloop';
@@ -401,5 +402,18 @@ module('Unit | Real audio', function () {
     sounds.forEach((sound) => sound.removeConnection('destination'));
     const rendered = await ctx.startRendering();
     assert.strictEqual(peak(rendered, 0), 0);
+  });
+
+  test('a sound can use and edit a route supplied as an Ember ArrayProxy', async function (assert) {
+    const ctx = offlineContext();
+    const sound = newSound(ctx);
+    const route = ArrayProxy.create({ content: A(sound.connections.toArray()) });
+    sound.set('connections', route);
+    sound.play();
+    sound.removeConnection('panner');
+
+    const rendered = await ctx.startRendering();
+    near(assert, peak(rendered, 0), 1, 'left channel on the edited route');
+    near(assert, peak(rendered, 1), 1, 'right channel on the edited route');
   });
 });
