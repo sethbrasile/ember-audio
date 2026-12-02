@@ -4,6 +4,10 @@ Every release since 1.0.0, newest first. Each heading links to that version's fu
 
 `ember install ember-audio` installs the current stable release. To try a 1.1.0 beta, run `ember install ember-audio@beta`.
 
+## 1.1.0-beta.1 (unreleased)
+
+- Lowering a BeatTrack’s `numBeats` now shortens the pattern you hear. Looking up a step past the new end returns `undefined`. Increase `numBeats` again to restore those steps with their active settings. Changing the track’s `duration` updates the indicator timing for existing steps as well as new ones.
+
 ## [1.1.0-beta.0](https://github.com/sethbrasile/ember-audio/releases/tag/v1.1.0-beta.0) (2026-12-02, beta)
 
 A preview of 1.1.0, built from `master`. The public API, dependencies and Node range are unchanged from 1.0.2, and every 1.0.2 fix is in. If something that works on 1.0.2 behaves differently on the beta, please [open an issue](https://github.com/sethbrasile/ember-audio/issues).

@@ -1,6 +1,7 @@
 import { BeatTrack, Sound } from 'ember-audio';
 import ContextMock from '../../helpers/context-mock';
 import AudioBufferMock from '../../helpers/audio-buffer-mock';
+import { run } from '@ember/runloop';
 import { module, test } from 'qunit';
 
 module('Unit | Class | beat track', function () {
@@ -9,28 +10,48 @@ module('Unit | Class | beat track', function () {
     assert.ok(result);
   });
 
-  test(`beats' 'active' state is saved when numBeats changes`, function (assert) {
-    let result = BeatTrack.create();
-    let [beat1, beat2, beat3] = result.get('beats');
+  test('resizing limits playback to visible steps and restores the hidden pattern', function (assert) {
+    const offsets = [];
+    const track = BeatTrack.create({
+      numBeats: 8,
+      playIn(offset) {
+        offsets.push(offset);
+      },
+    });
+    const original = track.get('beats');
+    original[0].set('active', true);
+    original[6].set('active', true);
 
-    beat1.set('active', true);
-    beat3.set('active', true);
+    track.set('numBeats', 4);
+    const shortened = track.get('beats');
+    assert.strictEqual(shortened.length, 4);
+    assert.strictEqual(shortened[6], undefined);
+    assert.ok(shortened.every((beat, i) => beat === original[i]));
+    track.playBeats(120);
+    assert.deepEqual(offsets, [0, 0.5, 1, 1.5]);
+    offsets.length = 0;
+    track.playActiveBeats(120);
+    assert.deepEqual(offsets, [0]);
 
-    result.set('numBeats', 6);
+    track.set('duration', 35);
+    assert.ok(track.get('beats').every((beat) => beat.get('duration') === 35));
+    track.set('numBeats', 8);
+    const restored = track.get('beats');
+    assert.strictEqual(restored[6], original[6]);
+    assert.ok(restored[6].get('active'));
+    assert.ok(restored.every((beat) => beat.get('duration') === 35));
+    offsets.length = 0;
+    track.playActiveBeats(120);
+    assert.deepEqual(offsets, [0, 3]);
 
-    [beat1, beat2, beat3] = result.get('beats');
-
-    assert.ok(beat1.get('active'));
-    assert.notOk(beat2.get('active'));
-    assert.ok(beat3.get('active'));
-
-    result.set('numBeats', 4);
-
-    [beat1, beat2, beat3] = result.get('beats');
-
-    assert.ok(beat1.get('active'));
-    assert.notOk(beat2.get('active'));
-    assert.ok(beat3.get('active'));
+    track.set('numBeats', 12);
+    const extended = track.get('beats');
+    assert.strictEqual(extended.length, 12);
+    assert.ok(original.every((beat, i) => extended[i] === beat));
+    const added = extended.slice(8);
+    assert.ok(added.every((beat) => !beat.get('active')));
+    assert.ok(added.every((beat) => beat.get('duration') === 35));
+    run(() => extended.forEach((beat) => beat.destroy()));
   });
 
   test('playActiveBeats method calls _callPlayMethodOnBeats with "playIn" as first param', function (assert) {
