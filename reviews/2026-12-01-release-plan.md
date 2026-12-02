@@ -13,10 +13,12 @@ Nothing here has been published, tagged, merged or deployed. npm serves 1.0.1.
   Stage id `2cea521f-2f5e-4533-9e60-86bcacfe1cef`, tag `latest`.
   Release A steps 1 to 4 are done. Step 5 is next.
 - **1.1.0-beta.0 candidate** is `pending/post-1.0.1-compatibility` at
-  `7fdbeb8`. Run 46797020585 passed 20 of 20. Its `packed-addon/candidate.tgz`
+  `d5626e0`, with the `ember-source` peer range removed (Seth approved,
+  decision 2). Run 46798811629 passed 20 of 20. Its `packed-addon/candidate.tgz`
   and a local pack have SHA-256
-  `d398edbed9f9c95df2a08045274c83e6b7190f750de14715679d232ef22e0359`.
-  This hash changes again if the peer range is dropped (decision 2).
+  `32db805d631b696a4f3bd48810ef89e2c830b2b3ace17e886b1a4dd26dceb40e`.
+  npm resolves this tarball beside `ember-source` 7.5.0-beta.4, 2.16.2 and
+  7.4.2. Release B step 1 is done.
 - Decision 1 is settled: Seth accepted all copy rows. Both READMEs and both
   homepages now say "natural replacement" and "Ember Audio remains maintained."
   The hashes in the first version of this plan (`7f426791…`, `aa9e13cd…`)
