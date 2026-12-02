@@ -168,19 +168,34 @@ module('Unit | Service | audio', function (hooks) {
       undefined
     );
 
-    window.fetch = () =>
-      Promise.resolve(new Response('Not Found', { status: 404 }));
-    assert.strictEqual(
-      await service.load('missing.wav').asSound('unit-missing'),
-      undefined
-    );
-
     assert.strictEqual(
       service.getSound('unit-unreachable'),
       undefined,
       'nothing is registered'
     );
-    assert.strictEqual(service.getSound('unit-missing'), undefined);
+  });
+
+  test('a non-2xx response is a failed load even when its body is audio', async function (assert) {
+    let service = this.owner.lookup('service:audio');
+    let respondWith = (status) => () =>
+      Promise.resolve(new Response(wav(0.1), { status }));
+
+    window.fetch = respondWith(200);
+    assert.ok(
+      await service.load('found.wav').asSound('unit-status-200'),
+      'the same body loads with a 200'
+    );
+
+    window.fetch = respondWith(404);
+    assert.strictEqual(
+      await service.load('missing.wav').asSound('unit-status-404'),
+      undefined
+    );
+    assert.strictEqual(
+      service.getSound('unit-status-404'),
+      undefined,
+      'nothing is registered'
+    );
   });
 
   test('a load in a browser without fetch fails through its promise', async function (assert) {
@@ -218,6 +233,30 @@ module('Unit | Service | audio', function (hooks) {
 
     sampler.play();
     sampler.play();
+  });
+
+  test('a sampler with a sample that fails to load resolves with nothing and can be retried', async function (assert) {
+    let service = this.owner.lookup('service:audio');
+    let name = 'unit-failed-sampler';
+    let tone = this.urlFor(wav(0.1));
+
+    let failed = await service
+      .load([tone, this.urlFor('not audio', 'text/plain')])
+      .asSampler(name);
+
+    assert.strictEqual(failed, undefined, 'the caller can tell it failed');
+    assert.strictEqual(
+      service.getSampler(name),
+      undefined,
+      'no sampler is registered'
+    );
+
+    let retried = await service.load([tone, tone]).asSampler(name);
+
+    assert.strictEqual(retried.get('sounds').size, 2);
+    assert.strictEqual(service.getSampler(name), retried);
+    retried.play();
+    retried.play();
   });
 
   test('load([...]).asBeatTrack loads every sound into a beat track that plays', async function (assert) {
@@ -352,6 +391,34 @@ module('Unit | Service | audio', function (hooks) {
     assert.strictEqual(first, cached);
     assert.strictEqual(service.getSound(name + '0'), undefined);
     assert.strictEqual(service.getSound(name + '1'), second);
+  });
+
+  test('a beat track keeps a cached sample that is replaced while it loads', async function (assert) {
+    const service = this.owner.lookup('service:audio');
+    const name = 'unit-replaced-beat-sample';
+    const cached = await service
+      .load(this.urlFor(wav(0.1)))
+      .asSound(name + '0');
+    const fetch = window.fetch;
+    let finish;
+    window.fetch = () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      });
+    const load = service.load(['cached.wav', 'slow.wav']).asBeatTrack(name);
+    window.fetch = fetch;
+    service.removeFromRegister('sound', name + '0');
+    const replacement = await service
+      .load(this.urlFor(wav(0.2)))
+      .asSound(name + '0');
+    finish(new Response(wav(0.1)));
+    const [first] = (await load).get('sounds');
+    assert.strictEqual(
+      first,
+      cached,
+      'the track keeps the sample it started with'
+    );
+    assert.strictEqual(service.getSound(name + '0'), replacement);
   });
 
   test('a beat track reuses a standalone sound registered while it loads', async function (assert) {

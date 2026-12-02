@@ -25,9 +25,16 @@ const pendingBeatTracks = new WeakMap();
 // Attach both handlers to the browser promise immediately. Older Ember can
 // report a failed native request as unhandled while RSVP is adopting it.
 // Calling fetch inside the executor also gives missing fetch the same error path.
+// A non-2xx response is a failed load, even when its body would decode.
 function fetchAudio(src) {
   return new Promise((resolve, reject) =>
-    window.fetch(src).then(resolve, reject)
+    window.fetch(src).then((response) => {
+      if (response.ok) {
+        resolve(response);
+      } else {
+        reject(new Error(`HTTP ${response.status} loading ${src}`));
+      }
+    }, reject)
   );
 }
 
@@ -253,10 +260,14 @@ export default Service.extend({
        *
        * @return {promise|Sampler} Returns a promise that resolves to a Sampler
        * instance. The promise resolves when all the Sound instances loaded into
-       * the Sampler instance are finished loading.
+       * the Sampler instance are finished loading. If any sound fails to
+       * load, it resolves to undefined and no sampler is registered.
        */
       asSampler(name) {
         return _createSoundsArray(name, src).then((soundsArray) => {
+          if (soundsArray.some((sound) => !sound)) {
+            return undefined;
+          }
           const sounds = new Set(soundsArray);
           const sampler = Sampler.create({ sounds, audioContext, name });
 
@@ -677,9 +688,12 @@ export default Service.extend({
         const current = pending.get(name) === load;
         if (current) {
           // A standalone load may have registered a sample during decoding.
-          // Reuse it just as a subsequent asSound(name) would.
-          samples = samples.map(
-            (sample, index) => this._sounds.get(memberNames[index]) || sample
+          // Reuse it just as a subsequent asSound(name) would. A sample that
+          // was already cached when this load began is kept as it was.
+          samples = samples.map((sample, index) =>
+            staged.get(memberNames[index]) === sample
+              ? this._sounds.get(memberNames[index]) || sample
+              : sample
           );
         }
         const track = BeatTrack.create({
