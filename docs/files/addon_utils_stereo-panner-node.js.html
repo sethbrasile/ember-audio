@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>addon/utils/stereo-panner-node.js - ember-audio</title>
+    <link rel="stylesheet" href="../assets/vendor/prettify/prettify-min-ecd4a5d6c0cbee10b168f6aa000c64ea.css" integrity="sha256-HS1ihgXZ6qfUcS5BTehJhV81EZR+I5Q6zx5yGdEqbp0= sha512-T23C9FH3sSw+W00kbZbvWt8h/P1h8Euj3cklmPSZNeyGekNivnCvp7KKIFju5D3blaYVmVaD0oAjbS2c+J+huQ==" >
+    <link rel="stylesheet" href="../assets/css/main-81a744c27cc7449efcd5a4308805a56f.css" id="site_styles" integrity="sha256-lmgfQjoLLIO5EO5HRKPt2FejDbtTPO0BGKxn1tqReMI= sha512-55xJjT5gmMB4vtNd+yN+XbPJaSBciawgt9pR/SJDaGxAkJBdaMIazBHi7qKjfs+3F5ZmI6yXztfpcTPyujc6Hg==" >
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/yui/3.18.0/yui/yui-min.js"></script>
+</head>
+<body class="yui3-skin-sam">
+
+<div id="doc">
+    <div class="yui3-g">
+        <div id="sidebar" class="yui3-u">
+            <div class="logo">
+              <a href="../index.html">
+                  ember-audio
+              </a>
+            </div>
+            
+            <div id="modules" class="sidebox">
+                <div class="hd">
+                    <h2 class="no-toc">Modules</h2>
+                </div>
+                <div class="bd">
+                    <ul>
+                            <li><a href="../modules/Audio.html">Audio</a>
+                            </li>
+                            <li><a href="../modules/AudioHelpers.html">AudioHelpers</a>
+                            </li>
+                            <li><a href="../modules/AudioService.html">AudioService</a>
+                            </li>
+                            <li><a href="../modules/MusicalConcepts.html">MusicalConcepts</a>
+                            </li>
+                            <li><a href="../modules/utils.html">utils</a>
+                                <ul>
+                                        <li><a href="../modules/utils.html#stereo-panner-node">stereo-panner-node</a></li>
+                                </ul>
+                            </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div id="classes" class="sidebox">
+                <div class="hd">
+                    <h2 class="no-toc">Classes</h2>
+                </div>
+                <div class="bd">
+                    <ul>
+                            <li><a href="../classes/AudioService.html">AudioService</a></li>
+                            <li><a href="../classes/Beat.html">Beat</a></li>
+                            <li><a href="../classes/BeatTrack.html">BeatTrack</a></li>
+                            <li><a href="../classes/Connectable.html">Connectable</a></li>
+                            <li><a href="../classes/Connection.html">Connection</a></li>
+                            <li><a href="../classes/Font.html">Font</a></li>
+                            <li><a href="../classes/LayeredSound.html">LayeredSound</a></li>
+                            <li><a href="../classes/MusicalIdentity.html">MusicalIdentity</a></li>
+                            <li><a href="../classes/Note.html">Note</a></li>
+                            <li><a href="../classes/Oscillator.html">Oscillator</a></li>
+                            <li><a href="../classes/Playable.html">Playable</a></li>
+                            <li><a href="../classes/SampledNote.html">SampledNote</a></li>
+                            <li><a href="../classes/Sampler.html">Sampler</a></li>
+                            <li><a href="../classes/Sound.html">Sound</a></li>
+                            <li><a href="../classes/Track.html">Track</a></li>
+                            <li><a href="../classes/utils.html">utils</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            
+            
+            
+            
+            <div class="version-info">
+              Version: 1.0.2.2df10b24
+            </div>
+            
+        </div>
+
+        <div id="main" class="yui3-u">
+            <div class="content"><div class="title">
+  <h1 class="file-name">addon/utils/stereo-panner-node.js</h1>
+</div>
+
+<pre class="code prettyprint linenums">
+/**
+ * A StereoPannerNode for browsers that have the Web Audio API but lack
+ * &#x60;createStereoPanner&#x60; (Safari before 14.1).
+ *
+ * Adapted from stereo-panner-node 1.4.0:
+ * https://github.com/mohayonao/stereo-panner-node
+ *
+ * The npm package reads the audio context classes from &#x60;global&#x60;, which
+ * browser bundlers no longer define, so importing it threw
+ * &quot;global is not defined&quot;. This copy reads them from &#x60;window&#x60; instead.
+ *
+ * stereo-panner-node is used under the MIT License:
+ *
+ * Copyright (c) Nao Yonamine (http://mohayonao.mit-license.org/)
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the &quot;Software&quot;), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ *
+ * @private
+ * @module utils
+ * @submodule stereo-panner-node
+ */
+
+const WS_CURVE_SIZE = 4096;
+const curveL = new Float32Array(WS_CURVE_SIZE);
+const curveR = new Float32Array(WS_CURVE_SIZE);
+const curveFix = new Float32Array([ 0, 0 ]);
+const curveDC = new Float32Array([ 1, 1 ]);
+
+for (let i = 0; i &lt; WS_CURVE_SIZE; i++) {
+  curveL[i] = Math.cos((i / WS_CURVE_SIZE) * Math.PI * 0.5);
+  curveR[i] = Math.sin((i / WS_CURVE_SIZE) * Math.PI * 0.5);
+}
+
+function getBaseAudioContext() {
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  const OfflineAudioContext = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const BaseAudioContext = window.BaseAudioContext || (OfflineAudioContext &amp;&amp; Object.getPrototypeOf(OfflineAudioContext));
+
+  return (typeof BaseAudioContext === &#x27;function&#x27; &amp;&amp; BaseAudioContext.prototype) ? BaseAudioContext : AudioContext;
+}
+
+function StereoPannerNode(audioContext, opts) {
+  opts = opts || {};
+
+  const splitter = audioContext.createChannelSplitter(2);
+  const wsDC = audioContext.createWaveShaper();
+  const wsFix = audioContext.createWaveShaper();
+  const pan = audioContext.createGain();
+  const wsL = audioContext.createWaveShaper();
+  const wsR = audioContext.createWaveShaper();
+  const gainL = audioContext.createGain();
+  const gainR = audioContext.createGain();
+  const merger = audioContext.createChannelMerger(2);
+  const panValue = typeof opts.pan === &#x27;number&#x27; ? opts.pan : 0;
+
+  splitter.channelCount = 2;
+  splitter.channelCountMode = &#x27;explicit&#x27;;
+  splitter.channelInterpretation = &#x27;speakers&#x27;;
+  splitter.connect(gainL, 0);
+  splitter.connect(gainR, 1);
+  splitter.connect(wsDC, 1);
+  splitter.connect(wsFix, 1);
+
+  wsDC.channelCount = 1;
+  wsDC.channelCountMode = &#x27;explicit&#x27;;
+  wsDC.channelInterpretation = &#x27;discrete&#x27;;
+  wsDC.curve = curveDC;
+  wsDC.connect(pan);
+
+  // A GainNode mutes its output when its gain is 0. This keeps the pan signal
+  // flowing so a pan of 0 still positions the sound.
+  wsFix.channelCount = 1;
+  wsFix.channelCountMode = &#x27;explicit&#x27;;
+  wsFix.channelInterpretation = &#x27;discrete&#x27;;
+  wsFix.curve = curveFix;
+  wsFix.connect(pan.gain);
+
+  pan.channelCount = 1;
+  pan.channelCountMode = &#x27;explicit&#x27;;
+  pan.channelInterpretation = &#x27;discrete&#x27;;
+  pan.gain.value = panValue;
+  pan.connect(wsL);
+  pan.connect(wsR);
+
+  wsL.channelCount = 1;
+  wsL.channelCountMode = &#x27;explicit&#x27;;
+  wsL.channelInterpretation = &#x27;discrete&#x27;;
+  wsL.curve = curveL;
+  wsL.connect(gainL.gain);
+
+  wsR.channelCount = 1;
+  wsR.channelCountMode = &#x27;explicit&#x27;;
+  wsR.channelInterpretation = &#x27;discrete&#x27;;
+  wsR.curve = curveR;
+  wsR.connect(gainR.gain);
+
+  gainL.channelCount = 1;
+  gainL.channelCountMode = &#x27;explicit&#x27;;
+  gainL.channelInterpretation = &#x27;discrete&#x27;;
+  gainL.gain.value = 0;
+  gainL.connect(merger, 0, 0);
+
+  gainR.channelCount = 1;
+  gainR.channelCountMode = &#x27;explicit&#x27;;
+  gainR.channelInterpretation = &#x27;discrete&#x27;;
+  gainR.gain.value = 0;
+  gainR.connect(merger, 0, 1);
+
+  merger.channelCount = 1;
+  merger.channelCountMode = &#x27;explicit&#x27;;
+  merger.channelInterpretation = &#x27;discrete&#x27;;
+
+  Object.defineProperties(splitter, {
+    pan: {
+      value: pan.gain,
+      enumerable: true, writable: false, configurable: true
+    },
+    connect: {
+      value: AudioNode.prototype.connect.bind(merger),
+      enumerable: false, writable: false, configurable: true
+    },
+    disconnect: {
+      value: AudioNode.prototype.disconnect.bind(merger),
+      enumerable: false, writable: false, configurable: true
+    }
+  });
+
+  return splitter;
+}
+
+/**
+ * Adds &#x60;createStereoPanner&#x60; to audio contexts that do not have it. Does nothing
+ * when the browser already provides one.
+ *
+ * @private
+ * @method polyfill
+ */
+StereoPannerNode.polyfill = function() {
+  const BaseAudioContext = getBaseAudioContext();
+
+  if (BaseAudioContext &amp;&amp; !(&#x27;createStereoPanner&#x27; in BaseAudioContext.prototype)) {
+    StereoPannerNode.install();
+  }
+};
+
+/**
+ * Replaces &#x60;createStereoPanner&#x60; on audio contexts with this implementation.
+ *
+ * @private
+ * @method install
+ */
+StereoPannerNode.install = function() {
+  Object.defineProperty(getBaseAudioContext().prototype, &#x27;createStereoPanner&#x27;, {
+    value: function() {
+      return new StereoPannerNode(this);
+    },
+    enumerable: false, writable: false, configurable: true
+  });
+};
+
+if (typeof Symbol === &#x27;function&#x27; &amp;&amp; typeof Symbol.hasInstance === &#x27;symbol&#x27;) {
+  Object.defineProperty(StereoPannerNode, Symbol.hasInstance, {
+    value: function(value) {
+      return value instanceof AudioNode &amp;&amp; value.pan instanceof AudioParam;
+    }
+  });
+}
+
+export default StereoPannerNode;
+
+</pre>
+
+</div>
+        </div>
+    </div>
+</div>
+<script src="../assets/vendor/prettify/prettify-min-6b0f722b2de3b84c1261bd159f76a1cc.js" integrity="sha256-RgIFfUuPERr3278WeSA7bGK7KosYMnVuYhHJH6dQBaQ= sha512-Ii/XN4bZKdqUqCXfuIK7XeVbzIPBJkVtIiiQxrALx2oY3k//vTnsjwaXoy3a6scVpxdfeFFBUsqVLv/8in9Xgg==" ></script>
+<script>prettyPrint();</script>
+<script src="../assets/js/yui-prettify-1809cb18b9e3774089dcc7a9a9859f5e.js" integrity="sha256-YDetICqsA1zPU11A6/2Vh83VcfjzlJF+fqqRtAR2PeY= sha512-+7BJlZ3+pwKiSA8VBaSFmVK3WCwKZkgsWqT1UHask2wyBfF6tvA/MfR7XOiLLsmJdbj7nSTKPiZBbDdhvV7fig==" ></script>
+</body>
+</html>

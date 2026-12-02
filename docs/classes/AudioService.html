@@ -5,7 +5,7 @@
     <title>AudioService - ember-audio</title>
     <link rel="stylesheet" href="../assets/vendor/prettify/prettify-min-ecd4a5d6c0cbee10b168f6aa000c64ea.css" integrity="sha256-HS1ihgXZ6qfUcS5BTehJhV81EZR+I5Q6zx5yGdEqbp0= sha512-T23C9FH3sSw+W00kbZbvWt8h/P1h8Euj3cklmPSZNeyGekNivnCvp7KKIFju5D3blaYVmVaD0oAjbS2c+J+huQ==" >
     <link rel="stylesheet" href="../assets/css/main-81a744c27cc7449efcd5a4308805a56f.css" id="site_styles" integrity="sha256-lmgfQjoLLIO5EO5HRKPt2FejDbtTPO0BGKxn1tqReMI= sha512-55xJjT5gmMB4vtNd+yN+XbPJaSBciawgt9pR/SJDaGxAkJBdaMIazBHi7qKjfs+3F5ZmI6yXztfpcTPyujc6Hg==" >
-    <script src="http://yui.yahooapis.com/combo?3.8.0pr2/build/yui/yui-min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/yui/3.18.0/yui/yui-min.js"></script>
 </head>
 <body class="yui3-skin-sam">
 
@@ -33,6 +33,9 @@
                             <li><a href="../modules/MusicalConcepts.html">MusicalConcepts</a>
                             </li>
                             <li><a href="../modules/utils.html">utils</a>
+                                <ul>
+                                        <li><a href="../modules/utils.html#stereo-panner-node">stereo-panner-node</a></li>
+                                </ul>
                             </li>
                     </ul>
                 </div>
@@ -135,21 +138,21 @@
             
             
             <div class="version-info">
-              Version: 0.0.0-alpha.3.06ef3755
+              Version: 1.0.2.2df10b24
             </div>
             
         </div>
 
         <div id="main" class="yui3-u">
             <div class="content"><div class="title">
-    <span class="source-link"><a href="../files/addon_services_audio.js.html#l20"><code>addon&#x2F;services&#x2F;audio.js:20</code></a></span>
+    <span class="source-link"><a href="../files/addon_services_audio.js.html#l56"><code>addon&#x2F;services&#x2F;audio.js:56</code></a></span>
     <h1 class="class-name">AudioService</h1>
 </div>
 
 
 
 
-<div class="class-description"><p>A <a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/Ember.Service.html" class="crosslink external" target="_blank">Service</a> that provides methods
+<div class="class-description"><p>A Ember.Service that provides methods
 for interacting with the various
 <a href="../modules/Audio.html">Audio</a> classes and the Web Audio
 API's <a href="https://developer.mozilla.org/en-US/docs/Web/API/AudioContext" class="crosslink external" target="_blank">AudioContext</a>. This can be thought of as
@@ -521,7 +524,7 @@ should use this service for all interactions with the Web Audio API.</p>
           </td>
           <td>
             <div class="method-name ">
-              <a href="#method__createSoundsArray">_createSoundsArray</a>(name, srcArray): <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise" class="crosslink external" target="_blank">Promise</a> | <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array" class="crosslink external" target="_blank">Array</a>
+              <a href="#method__createSoundsArray">_createSoundsArray</a>(name, srcArray): <a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/Promise.html" class="crosslink external" target="_blank">Promise</a> | <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array" class="crosslink external" target="_blank">Array</a>
             </div>
             <div class="short-description">
               <p>Accepts an array of URLs to audio files and creates a Sound instance for each.</p>
@@ -566,7 +569,7 @@ should use this service for all interactions with the Web Audio API.</p>
           </td>
           <td>
             <div class="method-name ">
-              <a href="#method__load">_load</a>(name, src, type): <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise" class="crosslink external" target="_blank">Promise</a> | <a href="../classes/Sound.html" class="crosslink">Sound</a> | <a href="../classes/Track.html" class="crosslink">Track</a> | <a href="../classes/BeatTrack.html" class="crosslink">BeatTrack</a>
+              <a href="#method__load">_load</a>(name, src, type): <a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/Promise.html" class="crosslink external" target="_blank">Promise</a> | <a href="../classes/Sound.html" class="crosslink">Sound</a> | <a href="../classes/Track.html" class="crosslink">Track</a> | <a href="../classes/BeatTrack.html" class="crosslink">BeatTrack</a>
             </div>
             <div class="short-description">
               <p>Loads and decodes an audio file, creating a Sound, Track, or BeatTrack instance (as determined by the "type" parameter) and places the instance into it's corresponding register.</p>
@@ -581,7 +584,7 @@ should use this service for all interactions with the Web Audio API.</p>
           </td>
           <td>
             <div class="method-name ">
-              <a href="#method__loadBeatTrack">_loadBeatTrack</a>(name, srcArray): <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise" class="crosslink external" target="_blank">Promise</a> | <a href="../classes/BeatTrack.html" class="crosslink">BeatTrack</a>
+              <a href="#method__loadBeatTrack">_loadBeatTrack</a>(name, srcArray): <a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/Promise.html" class="crosslink external" target="_blank">Promise</a> | <a href="../classes/BeatTrack.html" class="crosslink">BeatTrack</a>
             </div>
             <div class="short-description">
               <p>Creates a BeatTrack instance from an array of URLs.</p>
@@ -596,7 +599,7 @@ should use this service for all interactions with the Web Audio API.</p>
           </td>
           <td>
             <div class="method-name ">
-              <a href="#method__loadFont">_loadFont</a>(instrumentName, src): <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise" class="crosslink external" target="_blank">Promise</a> | <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array" class="crosslink external" target="_blank">Array</a>
+              <a href="#method__loadFont">_loadFont</a>(instrumentName, src): <a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/Promise.html" class="crosslink external" target="_blank">Promise</a> | <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array" class="crosslink external" target="_blank">Array</a>
             </div>
             <div class="short-description">
               <p>The notes are sorted the way that they would appear on a piano. In the example, you can see how the note <code>Ab1</code> from the <code>font-name</code> soundfont would be played:</p>
@@ -619,7 +622,7 @@ should use this service for all interactions with the Web Audio API.</p>
         <h2 id="public-properties">Public Properties</h2>
 <div class="property item public">
   <div id="props_audioContext" class="title">
-    <span class="source-link"><a href="../files/addon_services_audio.js.html#l49"><code>addon&#x2F;services&#x2F;audio.js:49</code></a></span>
+    <span class="source-link"><a href="../files/addon_services_audio.js.html#l85"><code>addon&#x2F;services&#x2F;audio.js:85</code></a></span>
     <h3 class="">
       public
       
@@ -642,7 +645,7 @@ as of April 2016.</p>
         <h2 id="private-properties">Private Properties</h2>
 <div class="property item private">
   <div id="props__beatTracks" class="title">
-    <span class="source-link"><a href="../files/addon_services_audio.js.html#l102"><code>addon&#x2F;services&#x2F;audio.js:102</code></a></span>
+    <span class="source-link"><a href="../files/addon_services_audio.js.html#l138"><code>addon&#x2F;services&#x2F;audio.js:138</code></a></span>
     <h3 class="">
       private
       
@@ -660,7 +663,7 @@ audioService.getBeatTrack('name')</p>
 </div>
 <div class="property item private">
   <div id="props__fonts" class="title">
-    <span class="source-link"><a href="../files/addon_services_audio.js.html#l81"><code>addon&#x2F;services&#x2F;audio.js:81</code></a></span>
+    <span class="source-link"><a href="../files/addon_services_audio.js.html#l117"><code>addon&#x2F;services&#x2F;audio.js:117</code></a></span>
     <h3 class="">
       private
       
@@ -678,7 +681,7 @@ objects which is placed in this register by name, and can be played like:
 </div>
 <div class="property item private">
   <div id="props__samplers" class="title">
-    <span class="source-link"><a href="../files/addon_services_audio.js.html#l71"><code>addon&#x2F;services&#x2F;audio.js:71</code></a></span>
+    <span class="source-link"><a href="../files/addon_services_audio.js.html#l107"><code>addon&#x2F;services&#x2F;audio.js:107</code></a></span>
     <h3 class="">
       private
       
@@ -695,7 +698,7 @@ in the register by name, and can be called via audioService.getSampler('name')</
 </div>
 <div class="property item private">
   <div id="props__sounds" class="title">
-    <span class="source-link"><a href="../files/addon_services_audio.js.html#l61"><code>addon&#x2F;services&#x2F;audio.js:61</code></a></span>
+    <span class="source-link"><a href="../files/addon_services_audio.js.html#l97"><code>addon&#x2F;services&#x2F;audio.js:97</code></a></span>
     <h3 class="">
       private
       
@@ -712,7 +715,7 @@ the register by name, and can be called via audioService.getSound('name')</p>
 </div>
 <div class="property item private">
   <div id="props__tracks" class="title">
-    <span class="source-link"><a href="../files/addon_services_audio.js.html#l92"><code>addon&#x2F;services&#x2F;audio.js:92</code></a></span>
+    <span class="source-link"><a href="../files/addon_services_audio.js.html#l128"><code>addon&#x2F;services&#x2F;audio.js:128</code></a></span>
     <h3 class="">
       private
       
@@ -733,7 +736,7 @@ this register by name, and can be called via audioService.getTrack('name')</p>
     <h2 id="public-methods">Public Methods</h2>
 <div class="method item public">
     <div id="method_createNoteArray" class="title">
-        <span class="source-link"><a href="../files/addon_services_audio.js.html#l244"><code>addon&#x2F;services&#x2F;audio.js:244</code></a></span>
+        <span class="source-link"><a href="../files/addon_services_audio.js.html#l280"><code>addon&#x2F;services&#x2F;audio.js:280</code></a></span>
         <h3 class="">
             public
             
@@ -791,7 +794,7 @@ the object returned from utils/frequencyMap is used.</p>
 </div>
 <div class="method item public">
     <div id="method_createOscillator" class="title">
-        <span class="source-link"><a href="../files/addon_services_audio.js.html#l295"><code>addon&#x2F;services&#x2F;audio.js:295</code></a></span>
+        <span class="source-link"><a href="../files/addon_services_audio.js.html#l331"><code>addon&#x2F;services&#x2F;audio.js:331</code></a></span>
         <h3 class="">
             public
             
@@ -848,7 +851,7 @@ the object returned from utils/frequencyMap is used.</p>
 </div>
 <div class="method item public">
     <div id="method_createWhiteNoise" class="title">
-        <span class="source-link"><a href="../files/addon_services_audio.js.html#l271"><code>addon&#x2F;services&#x2F;audio.js:271</code></a></span>
+        <span class="source-link"><a href="../files/addon_services_audio.js.html#l307"><code>addon&#x2F;services&#x2F;audio.js:307</code></a></span>
         <h3 class="">
             public
             
@@ -906,7 +909,7 @@ worth of white noise.</p>
 </div>
 <div class="method item public">
     <div id="method_getBeatTrack" class="title">
-        <span class="source-link"><a href="../files/addon_services_audio.js.html#l310"><code>addon&#x2F;services&#x2F;audio.js:310</code></a></span>
+        <span class="source-link"><a href="../files/addon_services_audio.js.html#l346"><code>addon&#x2F;services&#x2F;audio.js:346</code></a></span>
         <h3 class="">
             public
             
@@ -934,7 +937,7 @@ worth of white noise.</p>
           <tbody>
             <tr>
               <td>name</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -965,7 +968,7 @@ provided name.</p>
 </div>
 <div class="method item public">
     <div id="method_getFont" class="title">
-        <span class="source-link"><a href="../files/addon_services_audio.js.html#l355"><code>addon&#x2F;services&#x2F;audio.js:355</code></a></span>
+        <span class="source-link"><a href="../files/addon_services_audio.js.html#l391"><code>addon&#x2F;services&#x2F;audio.js:391</code></a></span>
         <h3 class="">
             public
             
@@ -994,7 +997,7 @@ played via the returned POJO containing a method called <code>play</code>.</p>
           <tbody>
             <tr>
               <td>name</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -1022,13 +1025,13 @@ note from the requested font to be played.</p>
       </div>
 
 
-        <h4>Example:</h4>
-        <pre class="code prettyprint"><code>audio.getFont('some-font').play('Ab1');</code></pre>
+      <h4>Example:</h4>
+      <pre class="code prettyprint"><code>audio.getFont('some-font').play('Ab1');</code></pre>
 
 </div>
 <div class="method item public">
     <div id="method_getSampler" class="title">
-        <span class="source-link"><a href="../files/addon_services_audio.js.html#l375"><code>addon&#x2F;services&#x2F;audio.js:375</code></a></span>
+        <span class="source-link"><a href="../files/addon_services_audio.js.html#l411"><code>addon&#x2F;services&#x2F;audio.js:411</code></a></span>
         <h3 class="">
             public
             
@@ -1056,7 +1059,7 @@ note from the requested font to be played.</p>
           <tbody>
             <tr>
               <td>name</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -1086,7 +1089,7 @@ from the _samplers register.</p>
 </div>
 <div class="method item public">
     <div id="method_getSound" class="title">
-        <span class="source-link"><a href="../files/addon_services_audio.js.html#l325"><code>addon&#x2F;services&#x2F;audio.js:325</code></a></span>
+        <span class="source-link"><a href="../files/addon_services_audio.js.html#l361"><code>addon&#x2F;services&#x2F;audio.js:361</code></a></span>
         <h3 class="">
             public
             
@@ -1114,7 +1117,7 @@ from the _samplers register.</p>
           <tbody>
             <tr>
               <td>name</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -1144,7 +1147,7 @@ from the _sounds register.</p>
 </div>
 <div class="method item public">
     <div id="method_getTrack" class="title">
-        <span class="source-link"><a href="../files/addon_services_audio.js.html#l340"><code>addon&#x2F;services&#x2F;audio.js:340</code></a></span>
+        <span class="source-link"><a href="../files/addon_services_audio.js.html#l376"><code>addon&#x2F;services&#x2F;audio.js:376</code></a></span>
         <h3 class="">
             public
             
@@ -1172,7 +1175,7 @@ from the _sounds register.</p>
           <tbody>
             <tr>
               <td>name</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -1202,7 +1205,7 @@ retrieved from the _tracks register.</p>
 </div>
 <div class="method item public">
     <div id="method_load" class="title">
-        <span class="source-link"><a href="../files/addon_services_audio.js.html#l113"><code>addon&#x2F;services&#x2F;audio.js:113</code></a></span>
+        <span class="source-link"><a href="../files/addon_services_audio.js.html#l149"><code>addon&#x2F;services&#x2F;audio.js:149</code></a></span>
         <h3 class="">
             public
             
@@ -1231,7 +1234,7 @@ and _loadFont methods so that in the end. See example.</p>
           <tbody>
             <tr>
               <td>src</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a> | <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array" class="crosslink external" target="_blank">Array</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a> | <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array" class="crosslink external" target="_blank">Array</a></td>
               <td>
                 <ul>
                   
@@ -1264,8 +1267,8 @@ specify what type of Sound you'd like created.</p>
       </div>
 
 
-        <h4>Example:</h4>
-        <pre class="code prettyprint"><code>audio.load('some-url.wav').asSound('some-sound');
+      <h4>Example:</h4>
+      <pre class="code prettyprint"><code>audio.load('some-url.wav').asSound('some-sound');
 audio.load('some-url.mp3').asTrack('some-track');
 audio.load(['some-url.mp3']).asSampler('some-sampler');
 audio.load(['some-url.mp3']).asBeatTrack('some-beat-track');
@@ -1274,7 +1277,7 @@ audio.load('some-url.js').asFont('some-font');</code></pre>
 </div>
 <div class="method item public">
     <div id="method_pauseAll" class="title">
-        <span class="source-link"><a href="../files/addon_services_audio.js.html#l406"><code>addon&#x2F;services&#x2F;audio.js:406</code></a></span>
+        <span class="source-link"><a href="../files/addon_services_audio.js.html#l442"><code>addon&#x2F;services&#x2F;audio.js:442</code></a></span>
         <h3 class="">
             public
             
@@ -1296,7 +1299,7 @@ tracks because only Track instances are pause-able.</p>
 </div>
 <div class="method item public">
     <div id="method_removeFromRegister" class="title">
-        <span class="source-link"><a href="../files/addon_services_audio.js.html#l420"><code>addon&#x2F;services&#x2F;audio.js:420</code></a></span>
+        <span class="source-link"><a href="../files/addon_services_audio.js.html#l456"><code>addon&#x2F;services&#x2F;audio.js:456</code></a></span>
         <h3 class="">
             public
             
@@ -1324,7 +1327,7 @@ tracks because only Track instances are pause-able.</p>
           <tbody>
             <tr>
               <td>type</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -1339,7 +1342,7 @@ tracks because only Track instances are pause-able.</p>
 
             <tr>
               <td>name</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -1360,7 +1363,7 @@ tracks because only Track instances are pause-able.</p>
 </div>
 <div class="method item public">
     <div id="method_stopAll" class="title">
-        <span class="source-link"><a href="../files/addon_services_audio.js.html#l390"><code>addon&#x2F;services&#x2F;audio.js:390</code></a></span>
+        <span class="source-link"><a href="../files/addon_services_audio.js.html#l426"><code>addon&#x2F;services&#x2F;audio.js:426</code></a></span>
         <h3 class="">
             public
             
@@ -1389,7 +1392,7 @@ Sound/stop:method on each.</p>
           <tbody>
             <tr>
               <td>type=&#x27;tracks&#x27;</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -1416,7 +1419,7 @@ to stop all instances of. Can be <code>'tracks'</code>, or <code>'sounds'</code>
         <h2 id="private-methods">Private Methods</h2>
 <div class="method item private">
     <div id="method__createNoteObjectsForFont" class="title">
-        <span class="source-link"><a href="../files/addon_services_audio.js.html#l671"><code>addon&#x2F;services&#x2F;audio.js:671</code></a></span>
+        <span class="source-link"><a href="../files/addon_services_audio.js.html#l701"><code>addon&#x2F;services&#x2F;audio.js:701</code></a></span>
         <h3 class="">
             private
             
@@ -1464,7 +1467,7 @@ is playable as seen in the example.</p>
 
             <tr>
               <td>instrumentName</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -1492,13 +1495,13 @@ register.</p>
       </div>
 
 
-        <h4>Example:</h4>
-        <pre class="code prettyprint"><code>audioService.getFont('font-name').play('Ab5');</code></pre>
+      <h4>Example:</h4>
+      <pre class="code prettyprint"><code>audioService.getFont('font-name').play('Ab5');</code></pre>
 
 </div>
 <div class="method item private">
     <div id="method__createSoundFor" class="title">
-        <span class="source-link"><a href="../files/addon_services_audio.js.html#l459"><code>addon&#x2F;services&#x2F;audio.js:459</code></a></span>
+        <span class="source-link"><a href="../files/addon_services_audio.js.html#l495"><code>addon&#x2F;services&#x2F;audio.js:495</code></a></span>
         <h3 class="">
             private
             
@@ -1528,7 +1531,7 @@ to the new instance.</p>
           <tbody>
             <tr>
               <td>type</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -1571,12 +1574,12 @@ to the new instance.</p>
 </div>
 <div class="method item private">
     <div id="method__createSoundsArray" class="title">
-        <span class="source-link"><a href="../files/addon_services_audio.js.html#l612"><code>addon&#x2F;services&#x2F;audio.js:612</code></a></span>
+        <span class="source-link"><a href="../files/addon_services_audio.js.html#l644"><code>addon&#x2F;services&#x2F;audio.js:644</code></a></span>
         <h3 class="">
             private
             
             
-            _createSoundsArray(name, srcArray): <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise" class="crosslink external" target="_blank">Promise</a> | <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array" class="crosslink external" target="_blank">Array</a>
+            _createSoundsArray(name, srcArray): <a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/Promise.html" class="crosslink external" target="_blank">Promise</a> | <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array" class="crosslink external" target="_blank">Array</a>
         </h3>
     </div>
 
@@ -1600,7 +1603,7 @@ each.</p>
           <tbody>
             <tr>
               <td>name</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -1635,7 +1638,7 @@ audio file that should be loaded and turned into a Sound instance.</p>
       <div class="return">
         <h4>Return:</h4>
         <div>
-          <span class="return-type"><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise" class="crosslink external" target="_blank">Promise</a> | <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array" class="crosslink external" target="_blank">Array</a></span>
+          <span class="return-type"><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/Promise.html" class="crosslink external" target="_blank">Promise</a> | <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array" class="crosslink external" target="_blank">Array</a></span>
           <span class="return-description"><p>A promise that resolves to an array of Sound objects.</p>
 </span>
         </div>
@@ -1645,7 +1648,7 @@ audio file that should be loaded and turned into a Sound instance.</p>
 </div>
 <div class="method item private">
     <div id="method__extractDecodedKeyValuePairs" class="title">
-        <span class="source-link"><a href="../files/addon_services_audio.js.html#l635"><code>addon&#x2F;services&#x2F;audio.js:635</code></a></span>
+        <span class="source-link"><a href="../files/addon_services_audio.js.html#l667"><code>addon&#x2F;services&#x2F;audio.js:667</code></a></span>
         <h3 class="">
             private
             
@@ -1704,7 +1707,7 @@ values, <code>[noteName, decodedAudio]</code>.</p>
 </div>
 <div class="method item private">
     <div id="method__getRegisterFor" class="title">
-        <span class="source-link"><a href="../files/addon_services_audio.js.html#l436"><code>addon&#x2F;services&#x2F;audio.js:436</code></a></span>
+        <span class="source-link"><a href="../files/addon_services_audio.js.html#l472"><code>addon&#x2F;services&#x2F;audio.js:472</code></a></span>
         <h3 class="">
             private
             
@@ -1732,7 +1735,7 @@ values, <code>[noteName, decodedAudio]</code>.</p>
           <tbody>
             <tr>
               <td>type</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -1760,12 +1763,12 @@ values, <code>[noteName, decodedAudio]</code>.</p>
 </div>
 <div class="method item private">
     <div id="method__load" class="title">
-        <span class="source-link"><a href="../files/addon_services_audio.js.html#l487"><code>addon&#x2F;services&#x2F;audio.js:487</code></a></span>
+        <span class="source-link"><a href="../files/addon_services_audio.js.html#l523"><code>addon&#x2F;services&#x2F;audio.js:523</code></a></span>
         <h3 class="">
             private
             
             
-            _load(name, src, type): <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise" class="crosslink external" target="_blank">Promise</a> | <a href="../classes/Sound.html" class="crosslink">Sound</a> | <a href="../classes/Track.html" class="crosslink">Track</a> | <a href="../classes/BeatTrack.html" class="crosslink">BeatTrack</a>
+            _load(name, src, type): <a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/Promise.html" class="crosslink external" target="_blank">Promise</a> | <a href="../classes/Sound.html" class="crosslink">Sound</a> | <a href="../classes/Track.html" class="crosslink">Track</a> | <a href="../classes/BeatTrack.html" class="crosslink">BeatTrack</a>
         </h3>
     </div>
 
@@ -1790,7 +1793,7 @@ into it's corresponding register.</p>
           <tbody>
             <tr>
               <td>name</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -1805,7 +1808,7 @@ registered as.</p>
 
             <tr>
               <td>src</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -1820,7 +1823,7 @@ registered as.</p>
 
             <tr>
               <td>type</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -1841,7 +1844,7 @@ as well as which register the instance should be placed in. Can be 'sound',
       <div class="return">
         <h4>Return:</h4>
         <div>
-          <span class="return-type"><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise" class="crosslink external" target="_blank">Promise</a> | <a href="../classes/Sound.html" class="crosslink">Sound</a> | <a href="../classes/Track.html" class="crosslink">Track</a> | <a href="../classes/BeatTrack.html" class="crosslink">BeatTrack</a></span>
+          <span class="return-type"><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/Promise.html" class="crosslink external" target="_blank">Promise</a> | <a href="../classes/Sound.html" class="crosslink">Sound</a> | <a href="../classes/Track.html" class="crosslink">Track</a> | <a href="../classes/BeatTrack.html" class="crosslink">BeatTrack</a></span>
           <span class="return-description"><p>Returns a promise which resolves
 to an instance of a Sound, Track, or BeatTrack</p>
 </span>
@@ -1852,12 +1855,12 @@ to an instance of a Sound, Track, or BeatTrack</p>
 </div>
 <div class="method item private">
     <div id="method__loadBeatTrack" class="title">
-        <span class="source-link"><a href="../files/addon_services_audio.js.html#l589"><code>addon&#x2F;services&#x2F;audio.js:589</code></a></span>
+        <span class="source-link"><a href="../files/addon_services_audio.js.html#l621"><code>addon&#x2F;services&#x2F;audio.js:621</code></a></span>
         <h3 class="">
             private
             
             
-            _loadBeatTrack(name, srcArray): <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise" class="crosslink external" target="_blank">Promise</a> | <a href="../classes/BeatTrack.html" class="crosslink">BeatTrack</a>
+            _loadBeatTrack(name, srcArray): <a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/Promise.html" class="crosslink external" target="_blank">Promise</a> | <a href="../classes/BeatTrack.html" class="crosslink">BeatTrack</a>
         </h3>
     </div>
 
@@ -1880,7 +1883,7 @@ to an instance of a Sound, Track, or BeatTrack</p>
           <tbody>
             <tr>
               <td>name</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -1915,7 +1918,7 @@ Sounds.</p>
       <div class="return">
         <h4>Return:</h4>
         <div>
-          <span class="return-type"><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise" class="crosslink external" target="_blank">Promise</a> | <a href="../classes/BeatTrack.html" class="crosslink">BeatTrack</a></span>
+          <span class="return-type"><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/Promise.html" class="crosslink external" target="_blank">Promise</a> | <a href="../classes/BeatTrack.html" class="crosslink">BeatTrack</a></span>
           <span class="return-description"><p>A promise that resolves to a BeatTrack instance.</p>
 </span>
         </div>
@@ -1925,12 +1928,12 @@ Sounds.</p>
 </div>
 <div class="method item private">
     <div id="method__loadFont" class="title">
-        <span class="source-link"><a href="../files/addon_services_audio.js.html#l530"><code>addon&#x2F;services&#x2F;audio.js:530</code></a></span>
+        <span class="source-link"><a href="../files/addon_services_audio.js.html#l565"><code>addon&#x2F;services&#x2F;audio.js:565</code></a></span>
         <h3 class="">
             private
             
             
-            _loadFont(instrumentName, src): <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise" class="crosslink external" target="_blank">Promise</a> | <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array" class="crosslink external" target="_blank">Array</a>
+            _loadFont(instrumentName, src): <a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/Promise.html" class="crosslink external" target="_blank">Promise</a> | <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array" class="crosslink external" target="_blank">Array</a>
         </h3>
     </div>
 
@@ -1963,7 +1966,7 @@ would be played:</p>
           <tbody>
             <tr>
               <td>instrumentName</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -1978,7 +1981,7 @@ font by.</p>
 
             <tr>
               <td>src</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -1998,7 +2001,7 @@ font by.</p>
       <div class="return">
         <h4>Return:</h4>
         <div>
-          <span class="return-type"><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise" class="crosslink external" target="_blank">Promise</a> | <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array" class="crosslink external" target="_blank">Array</a></span>
+          <span class="return-type"><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/Promise.html" class="crosslink external" target="_blank">Promise</a> | <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array" class="crosslink external" target="_blank">Array</a></span>
           <span class="return-description"><p>Returns a promise that resolves when the sound font
 has been successfully decoded. The promise resolves to an array of sorted note names.</p>
 </span>
@@ -2006,8 +2009,8 @@ has been successfully decoded. The promise resolves to an array of sorted note n
       </div>
 
 
-        <h4>Example:</h4>
-        <pre class="code prettyprint"><code>audio.getFont('font-name').play('Ab1');</code></pre>
+      <h4>Example:</h4>
+      <pre class="code prettyprint"><code>audio.getFont('font-name').play('Ab1');</code></pre>
 
 </div>
     </div>
@@ -2017,8 +2020,8 @@ has been successfully decoded. The promise resolves to an array of sorted note n
         </div>
     </div>
 </div>
-<script src="../assets/vendor/prettify/prettify-min-8dcb0650a8bd6a247abff6765e43040d.js" integrity="sha256-diihLR0asHHxFN+NqoV4qpSvexH85SSJukuSkTxrcEA= sha512-zTGRkp/yAiVPNmxPJ7k2NnZe7aR2xXeAGDNaQnFTbvTARElf+UXMiDydPtR3n7LVZkqioLtxhkY9funHfhIp5A==" ></script>
+<script src="../assets/vendor/prettify/prettify-min-6b0f722b2de3b84c1261bd159f76a1cc.js" integrity="sha256-RgIFfUuPERr3278WeSA7bGK7KosYMnVuYhHJH6dQBaQ= sha512-Ii/XN4bZKdqUqCXfuIK7XeVbzIPBJkVtIiiQxrALx2oY3k//vTnsjwaXoy3a6scVpxdfeFFBUsqVLv/8in9Xgg==" ></script>
 <script>prettyPrint();</script>
-<script src="../assets/js/yui-prettify-da760a61cb717e2aa0032f496f9d95d0.js" integrity="sha256-OceGphJyxBL0QHqDhUPIAqInTT4yDCdKiwPM5cM2Di8= sha512-mHOjxDVAmJtGveeZiOlcpSIj62TLFkwhtokv51d+96obX359cFYd+xdbC3Q6bCSid1EkfbzQIORLCe3MIqT/+Q==" ></script>
+<script src="../assets/js/yui-prettify-1809cb18b9e3774089dcc7a9a9859f5e.js" integrity="sha256-YDetICqsA1zPU11A6/2Vh83VcfjzlJF+fqqRtAR2PeY= sha512-+7BJlZ3+pwKiSA8VBaSFmVK3WCwKZkgsWqT1UHask2wyBfF6tvA/MfR7XOiLLsmJdbj7nSTKPiZBbDdhvV7fig==" ></script>
 </body>
 </html>

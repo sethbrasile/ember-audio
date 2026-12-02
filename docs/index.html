@@ -5,7 +5,7 @@
     <title>ember-audio</title>
     <link rel="stylesheet" href="./assets/vendor/prettify/prettify-min-ecd4a5d6c0cbee10b168f6aa000c64ea.css" integrity="sha256-HS1ihgXZ6qfUcS5BTehJhV81EZR+I5Q6zx5yGdEqbp0= sha512-T23C9FH3sSw+W00kbZbvWt8h/P1h8Euj3cklmPSZNeyGekNivnCvp7KKIFju5D3blaYVmVaD0oAjbS2c+J+huQ==" >
     <link rel="stylesheet" href="./assets/css/main-81a744c27cc7449efcd5a4308805a56f.css" id="site_styles" integrity="sha256-lmgfQjoLLIO5EO5HRKPt2FejDbtTPO0BGKxn1tqReMI= sha512-55xJjT5gmMB4vtNd+yN+XbPJaSBciawgt9pR/SJDaGxAkJBdaMIazBHi7qKjfs+3F5ZmI6yXztfpcTPyujc6Hg==" >
-    <script src="http://yui.yahooapis.com/combo?3.8.0pr2/build/yui/yui-min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/yui/3.18.0/yui/yui-min.js"></script>
 </head>
 <body class="yui3-skin-sam">
 
@@ -33,6 +33,9 @@
                             <li><a href="./modules/MusicalConcepts.html">MusicalConcepts</a>
                             </li>
                             <li><a href="./modules/utils.html">utils</a>
+                                <ul>
+                                        <li><a href="./modules/utils.html#stereo-panner-node">stereo-panner-node</a></li>
+                                </ul>
                             </li>
                     </ul>
                 </div>
@@ -69,14 +72,15 @@
             
             
             <div class="version-info">
-              Version: 0.0.0-alpha.3.06ef3755
+              Version: 1.0.2.2df10b24
             </div>
             
         </div>
 
         <div id="main" class="yui3-u">
             <div class="content"><h1>Ember-audio</h1>
-<p><a href="https://travis-ci.org/sethbrasile/ember-audio"><img src="https://travis-ci.org/sethbrasile/ember-audio.svg?branch=master" alt="Build Status"></a> <a href="https://david-dm.org/sethbrasile/ember-audio"><img src="https://david-dm.org/sethbrasile/ember-audio.svg" alt="Dependencies"></a> <a href="https://codeclimate.com/github/sethbrasile/ember-audio"><img src="https://codeclimate.com/github/sethbrasile/ember-audio/badges/gpa.svg" alt="Code Climate"></a> <a href="https://codeclimate.com/github/sethbrasile/ember-audio"><img src="https://codeclimate.com/github/sethbrasile/ember-audio/badges/issue_count.svg" alt="Issue Count"></a> <a href="http://emberobserver.com/addons/ember-audio"><img src="http://emberobserver.com/badges/ember-audio.svg" alt="Ember Observer Score"></a> <a href="https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&amp;hosted_button_id=QDPUK852HN9U2"><img src="https://img.shields.io/badge/Donate-PayPal-green.svg" alt="Donate"></a></p>
+<p><a href="https://circleci.com/gh/sethbrasile/ember-audio"><img src="https://circleci.com/gh/sethbrasile/ember-audio.svg?style=svg" alt="CircleCI"></a>
+<a href="https://codecov.io/gh/sethbrasile/ember-audio"><img src="https://codecov.io/gh/sethbrasile/ember-audio/branch/master/graph/badge.svg" alt="codecov"></a> <a href="https://codeclimate.com/github/sethbrasile/ember-audio"><img src="https://codeclimate.com/github/sethbrasile/ember-audio/badges/gpa.svg" alt="Code Climate"></a> <a href="https://codeclimate.com/github/sethbrasile/ember-audio"><img src="https://codeclimate.com/github/sethbrasile/ember-audio/badges/issue_count.svg" alt="Issue Count"></a> <a href="http://emberobserver.com/addons/ember-audio"><img src="https://emberobserver.com/badges/ember-audio.svg" alt="Ember Observer Score"></a> <a href="https://greenkeeper.io/"><img src="https://badges.greenkeeper.io/sethbrasile/ember-audio.svg" alt="Greenkeeper badge"></a></p>
 <h4>Installation</h4>
 <p><code>ember install ember-audio</code></p>
 <h4><a href="http://sethbrasile.github.io/ember-audio">Interactive Demo/Documentation</a></h4>
@@ -84,60 +88,74 @@
 working with the Web Audio API super EZ.</p>
 <p>Ember Audio aims to simplify sampling, triggering, routing, scheduling,
 synthesizing, soundfonts, and working with audio in-general.</p>
-<h4>Buy me a Beer!</h4>
-<p>With the paypal donation link above^ :D</p>
+<p><a href="https://sethbrasile.github.io/ez-web-audio/">EZ Web Audio</a> brings Ember Audio's
+sounds, tracks, and samplers to a standalone TypeScript library. It's designed
+as a natural replacement for Ember Audio, including in existing Ember apps.
+Ember Audio remains maintained. A migration guide and a detailed comparison of
+the two libraries are planned.</p>
 <hr>
-<p><strong>Note</strong>: Ember Audio will probably not fully respect semver until it is out of
-alpha!</p>
 <p><strong>Note</strong>: Target browsers must be modern! The list of supported browsers at
-the moment is pretty small. Please check http://caniuse.com/#feat=audio-api.
-Also note that Safari claims compatibility with a prefix, but it's not really
-compatible, as it's implementation of <code>AudioContext</code> does not meet current
-specifications. You <em>may</em> be able to make it work with a polyfill. I have not
-tested this.</p>
+the moment is pretty small. Please check http://caniuse.com/#feat=audio-api.</p>
 <h4>Need your help!</h4>
-<p>Ember Audio is currently in <code>alpha</code> and I'm still feeling out how the API for
-this would be best designed, so please give me feedback/suggestions if you have
-any. Pull requests and issues are welcome. You can also contact me on the Ember
-community slack: <code>@sethbrasile</code>.</p>
+<p>Please give me feedback/suggestions if you have any. Pull requests and issues
+are welcome. You can also contact me on the Ember community discord: <code>@sethbrasile</code>.</p>
 <h4>Using Ember Audio?</h4>
 <p>Please let me know if you're building something with Ember Audio! It's a fairly
 large project, and I would love to know if it's working out for people! You can
 contact me via <code>@sethbrasile</code> on the ember community slack, or via email.</p>
-<h1>Contributing</h1>
-<h2>Installation</h2>
+<h2>Compatibility</h2>
 <ul>
-<li><code>git clone</code> this repository</li>
-<li><code>npm install</code></li>
-<li><code>bower install</code></li>
+<li>Ember.js v2.18 through v7.4</li>
+<li>Ember CLI v3.8 through v7.4, with either the classic build or Vite</li>
+<li>Ember CLI v2.13 through v3.7 probably work, but aren't tested</li>
+<li>Node.js v10 or above (v6 and v8 still work too)
+<ul>
+<li>On Node.js below v20, a new install with yarn stops on an engine check, because some of <code>ember-cli-babel</code> 7's current dependencies require Node.js v20. Install with <code>yarn add --dev ember-audio --ignore-engines</code> (the addon itself runs fine there)</li>
 </ul>
-<h2>Running</h2>
+</li>
+<li>Should work in any browser with the Web Audio API and <code>fetch</code>. Tested in Chrome and Firefox; Safari isn't tested</li>
+</ul>
+<p>ember-audio works whether Ember's <code>default-async-observers</code> optional feature is on or off.</p>
 <ul>
 <li><code>ember serve</code></li>
 <li>Visit your app at http://localhost:4200/ember-audio/.</li>
 </ul>
-<h2>Running Tests</h2>
-<ul>
-<li><code>npm test</code> (Runs <code>ember try:testall</code> to test your addon against multiple Ember versions)</li>
-<li><code>ember test</code></li>
-<li><code>ember test --server</code></li>
-</ul>
-<h2>Building</h2>
-<ul>
-<li><code>ember build</code></li>
-</ul>
+<h2>Upgrading from 1.0.1 to 1.0.2</h2>
+<p>Negative pan values now move sounds and samples to the left. Use <code>-1</code> for
+full left, <code>0</code> for center, and <code>1</code> for full right. If you used a negative
+value and want to keep the centered sound you heard in 1.0.1, use <code>0</code>.</p>
+<p>An oscillator created with <code>gain: 0</code> starts muted. Filter resonance accepts
+zero as well. For example, <code>oscillator.update('lowpass.q', 2)</code> changes the
+resonance of an existing low-pass filter while the oscillator plays.</p>
+<h2>Upgrading from 1.0.0 to 1.0.1</h2>
+<p>Audio loads now use <code>window.fetch</code>. If your app uses <code>import fetch from 'fetch'</code>
+and relied on ember-audio to install <code>ember-fetch</code>, add <code>ember-fetch</code> to your
+app's own dependencies.</p>
+<p>If you mock audio requests in tests, make sure your mock intercepts
+<code>window.fetch</code>. With Pretender 2.0.0 the request reached the network.
+Pretender 2.1.0, 2.1.2, and 3.4.7 intercepted it.</p>
+<p>Ember's <code>settled()</code> can finish while audio is still loading. To wait for a
+decoded sound, await the promise returned by <code>asSound()</code> before asserting on it.</p>
+<pre><code class="language-js">const sound = await audio.load('/audio/kick.wav').asSound('kick');
+</code></pre>
+<h2>Usage</h2>
 <h2>Building yuidoc Documentation</h2>
 <ul>
 <li><code>ember ember-cli-yuidoc</code></li>
 </ul>
-<p>For more information on using ember-cli, visit <a href="http://ember-cli.com/">http://ember-cli.com/</a>.</p>
+<p>For more information on using ember-cli, visit <a href="http://ember-cli.com/">http://ember-cli.com/</a>.
+[Longer description of how to use the addon in apps.]</p>
+<h2>Contributing</h2>
+<p>See the <a href="CONTRIBUTING.md">Contributing</a> guide for details.</p>
+<h2>License</h2>
+<p>This project is licensed under the <a href="LICENSE.md">MIT License</a>.</p>
 
 </div>
         </div>
     </div>
 </div>
-<script src="./assets/vendor/prettify/prettify-min-8dcb0650a8bd6a247abff6765e43040d.js" integrity="sha256-diihLR0asHHxFN+NqoV4qpSvexH85SSJukuSkTxrcEA= sha512-zTGRkp/yAiVPNmxPJ7k2NnZe7aR2xXeAGDNaQnFTbvTARElf+UXMiDydPtR3n7LVZkqioLtxhkY9funHfhIp5A==" ></script>
+<script src="./assets/vendor/prettify/prettify-min-6b0f722b2de3b84c1261bd159f76a1cc.js" integrity="sha256-RgIFfUuPERr3278WeSA7bGK7KosYMnVuYhHJH6dQBaQ= sha512-Ii/XN4bZKdqUqCXfuIK7XeVbzIPBJkVtIiiQxrALx2oY3k//vTnsjwaXoy3a6scVpxdfeFFBUsqVLv/8in9Xgg==" ></script>
 <script>prettyPrint();</script>
-<script src="./assets/js/yui-prettify-da760a61cb717e2aa0032f496f9d95d0.js" integrity="sha256-OceGphJyxBL0QHqDhUPIAqInTT4yDCdKiwPM5cM2Di8= sha512-mHOjxDVAmJtGveeZiOlcpSIj62TLFkwhtokv51d+96obX359cFYd+xdbC3Q6bCSid1EkfbzQIORLCe3MIqT/+Q==" ></script>
+<script src="./assets/js/yui-prettify-1809cb18b9e3774089dcc7a9a9859f5e.js" integrity="sha256-YDetICqsA1zPU11A6/2Vh83VcfjzlJF+fqqRtAR2PeY= sha512-+7BJlZ3+pwKiSA8VBaSFmVK3WCwKZkgsWqT1UHask2wyBfF6tvA/MfR7XOiLLsmJdbj7nSTKPiZBbDdhvV7fig==" ></script>
 </body>
 </html>

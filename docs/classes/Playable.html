@@ -5,7 +5,7 @@
     <title>Playable - ember-audio</title>
     <link rel="stylesheet" href="../assets/vendor/prettify/prettify-min-ecd4a5d6c0cbee10b168f6aa000c64ea.css" integrity="sha256-HS1ihgXZ6qfUcS5BTehJhV81EZR+I5Q6zx5yGdEqbp0= sha512-T23C9FH3sSw+W00kbZbvWt8h/P1h8Euj3cklmPSZNeyGekNivnCvp7KKIFju5D3blaYVmVaD0oAjbS2c+J+huQ==" >
     <link rel="stylesheet" href="../assets/css/main-81a744c27cc7449efcd5a4308805a56f.css" id="site_styles" integrity="sha256-lmgfQjoLLIO5EO5HRKPt2FejDbtTPO0BGKxn1tqReMI= sha512-55xJjT5gmMB4vtNd+yN+XbPJaSBciawgt9pR/SJDaGxAkJBdaMIazBHi7qKjfs+3F5ZmI6yXztfpcTPyujc6Hg==" >
-    <script src="http://yui.yahooapis.com/combo?3.8.0pr2/build/yui/yui-min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/yui/3.18.0/yui/yui-min.js"></script>
 </head>
 <body class="yui3-skin-sam">
 
@@ -33,6 +33,9 @@
                             <li><a href="../modules/MusicalConcepts.html">MusicalConcepts</a>
                             </li>
                             <li><a href="../modules/utils.html">utils</a>
+                                <ul>
+                                        <li><a href="../modules/utils.html#stereo-panner-node">stereo-panner-node</a></li>
+                                </ul>
                             </li>
                     </ul>
                 </div>
@@ -117,14 +120,14 @@
             
             
             <div class="version-info">
-              Version: 0.0.0-alpha.3.06ef3755
+              Version: 1.0.2.2df10b24
             </div>
             
         </div>
 
         <div id="main" class="yui3-u">
             <div class="content"><div class="title">
-    <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l16"><code>addon&#x2F;mixins&#x2F;playable.js:16</code></a></span>
+    <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l4"><code>addon&#x2F;mixins&#x2F;playable.js:4</code></a></span>
     <h1 class="class-name">Playable</h1>
 </div>
 
@@ -360,7 +363,7 @@ mixin.</p>
         <h2 id="public-properties">Public Properties</h2>
 <div class="property item public">
   <div id="props_isPlaying" class="title">
-    <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l29"><code>addon&#x2F;mixins&#x2F;playable.js:29</code></a></span>
+    <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l17"><code>addon&#x2F;mixins&#x2F;playable.js:17</code></a></span>
     <h3 class="">
       public
       
@@ -382,7 +385,7 @@ mixin.</p>
     <h2 id="public-methods">Public Methods</h2>
 <div class="method item public">
     <div id="method_play" class="title">
-        <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l39"><code>addon&#x2F;mixins&#x2F;playable.js:39</code></a></span>
+        <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l27"><code>addon&#x2F;mixins&#x2F;playable.js:27</code></a></span>
         <h3 class="">
             public
             
@@ -402,7 +405,7 @@ mixin.</p>
 </div>
 <div class="method item public">
     <div id="method_playAt" class="title">
-        <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l49"><code>addon&#x2F;mixins&#x2F;playable.js:49</code></a></span>
+        <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l37"><code>addon&#x2F;mixins&#x2F;playable.js:37</code></a></span>
         <h3 class="">
             public
             
@@ -456,7 +459,7 @@ time") when the audio source should be played.</p>
 </div>
 <div class="method item public">
     <div id="method_playFor" class="title">
-        <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l80"><code>addon&#x2F;mixins&#x2F;playable.js:80</code></a></span>
+        <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l68"><code>addon&#x2F;mixins&#x2F;playable.js:68</code></a></span>
         <h3 class="">
             public
             
@@ -507,7 +510,7 @@ stopped.</p>
 </div>
 <div class="method item public">
     <div id="method_playIn" class="title">
-        <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l67"><code>addon&#x2F;mixins&#x2F;playable.js:67</code></a></span>
+        <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l55"><code>addon&#x2F;mixins&#x2F;playable.js:55</code></a></span>
         <h3 class="">
             public
             
@@ -557,7 +560,7 @@ should be played.</p>
 </div>
 <div class="method item public">
     <div id="method_playInAndStopAfter" class="title">
-        <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l95"><code>addon&#x2F;mixins&#x2F;playable.js:95</code></a></span>
+        <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l83"><code>addon&#x2F;mixins&#x2F;playable.js:83</code></a></span>
         <h3 class="">
             public
             
@@ -623,7 +626,7 @@ started playing that the audio source should be stopped.</p>
 </div>
 <div class="method item public">
     <div id="method_stop" class="title">
-        <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l113"><code>addon&#x2F;mixins&#x2F;playable.js:113</code></a></span>
+        <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l101"><code>addon&#x2F;mixins&#x2F;playable.js:101</code></a></span>
         <h3 class="">
             public
             
@@ -643,7 +646,7 @@ started playing that the audio source should be stopped.</p>
 </div>
 <div class="method item public">
     <div id="method_stopAt" class="title">
-        <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l136"><code>addon&#x2F;mixins&#x2F;playable.js:136</code></a></span>
+        <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l124"><code>addon&#x2F;mixins&#x2F;playable.js:124</code></a></span>
         <h3 class="">
             public
             
@@ -694,7 +697,7 @@ started playing that the audio source should be stopped.</p>
 </div>
 <div class="method item public">
     <div id="method_stopIn" class="title">
-        <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l123"><code>addon&#x2F;mixins&#x2F;playable.js:123</code></a></span>
+        <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l111"><code>addon&#x2F;mixins&#x2F;playable.js:111</code></a></span>
         <h3 class="">
             public
             
@@ -749,7 +752,7 @@ should be stopped.</p>
         <h2 id="private-methods">Private Methods</h2>
 <div class="method item private">
     <div id="method__play" class="title">
-        <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l179"><code>addon&#x2F;mixins&#x2F;playable.js:179</code></a></span>
+        <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l168"><code>addon&#x2F;mixins&#x2F;playable.js:168</code></a></span>
         <h3 class="">
             private
             
@@ -802,7 +805,7 @@ time") when the audio source should be played.</p>
 </div>
 <div class="method item private">
     <div id="method__stop" class="title">
-        <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l151"><code>addon&#x2F;mixins&#x2F;playable.js:151</code></a></span>
+        <span class="source-link"><a href="../files/addon_mixins_playable.js.html#l139"><code>addon&#x2F;mixins&#x2F;playable.js:139</code></a></span>
         <h3 class="">
             private
             
@@ -860,8 +863,8 @@ time") when the audio source should be stopped.</p>
         </div>
     </div>
 </div>
-<script src="../assets/vendor/prettify/prettify-min-8dcb0650a8bd6a247abff6765e43040d.js" integrity="sha256-diihLR0asHHxFN+NqoV4qpSvexH85SSJukuSkTxrcEA= sha512-zTGRkp/yAiVPNmxPJ7k2NnZe7aR2xXeAGDNaQnFTbvTARElf+UXMiDydPtR3n7LVZkqioLtxhkY9funHfhIp5A==" ></script>
+<script src="../assets/vendor/prettify/prettify-min-6b0f722b2de3b84c1261bd159f76a1cc.js" integrity="sha256-RgIFfUuPERr3278WeSA7bGK7KosYMnVuYhHJH6dQBaQ= sha512-Ii/XN4bZKdqUqCXfuIK7XeVbzIPBJkVtIiiQxrALx2oY3k//vTnsjwaXoy3a6scVpxdfeFFBUsqVLv/8in9Xgg==" ></script>
 <script>prettyPrint();</script>
-<script src="../assets/js/yui-prettify-da760a61cb717e2aa0032f496f9d95d0.js" integrity="sha256-OceGphJyxBL0QHqDhUPIAqInTT4yDCdKiwPM5cM2Di8= sha512-mHOjxDVAmJtGveeZiOlcpSIj62TLFkwhtokv51d+96obX359cFYd+xdbC3Q6bCSid1EkfbzQIORLCe3MIqT/+Q==" ></script>
+<script src="../assets/js/yui-prettify-1809cb18b9e3774089dcc7a9a9859f5e.js" integrity="sha256-YDetICqsA1zPU11A6/2Vh83VcfjzlJF+fqqRtAR2PeY= sha512-+7BJlZ3+pwKiSA8VBaSFmVK3WCwKZkgsWqT1UHask2wyBfF6tvA/MfR7XOiLLsmJdbj7nSTKPiZBbDdhvV7fig==" ></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
     <title>addon/classes/oscillator.js - ember-audio</title>
     <link rel="stylesheet" href="../assets/vendor/prettify/prettify-min-ecd4a5d6c0cbee10b168f6aa000c64ea.css" integrity="sha256-HS1ihgXZ6qfUcS5BTehJhV81EZR+I5Q6zx5yGdEqbp0= sha512-T23C9FH3sSw+W00kbZbvWt8h/P1h8Euj3cklmPSZNeyGekNivnCvp7KKIFju5D3blaYVmVaD0oAjbS2c+J+huQ==" >
     <link rel="stylesheet" href="../assets/css/main-81a744c27cc7449efcd5a4308805a56f.css" id="site_styles" integrity="sha256-lmgfQjoLLIO5EO5HRKPt2FejDbtTPO0BGKxn1tqReMI= sha512-55xJjT5gmMB4vtNd+yN+XbPJaSBciawgt9pR/SJDaGxAkJBdaMIazBHi7qKjfs+3F5ZmI6yXztfpcTPyujc6Hg==" >
-    <script src="http://yui.yahooapis.com/combo?3.8.0pr2/build/yui/yui-min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/yui/3.18.0/yui/yui-min.js"></script>
 </head>
 <body class="yui3-skin-sam">
 
@@ -33,6 +33,9 @@
                             <li><a href="../modules/MusicalConcepts.html">MusicalConcepts</a>
                             </li>
                             <li><a href="../modules/utils.html">utils</a>
+                                <ul>
+                                        <li><a href="../modules/utils.html#stereo-panner-node">stereo-panner-node</a></li>
+                                </ul>
                             </li>
                     </ul>
                 </div>
@@ -69,7 +72,7 @@
             
             
             <div class="version-info">
-              Version: 0.0.0-alpha.3.06ef3755
+              Version: 1.0.2.2df10b24
             </div>
             
         </div>
@@ -80,23 +83,11 @@
 </div>
 
 <pre class="code prettyprint linenums">
-import Ember from &#x27;ember&#x27;;
+import { A } from &#x27;@ember/array&#x27;;
+import { on } from &#x27;@ember/object/evented&#x27;;
+import EmberObject from &#x27;@ember/object&#x27;;
 import { Connectable, Playable } from &#x27;ember-audio/mixins&#x27;;
 import { Connection } from &#x27;ember-audio&#x27;;
-
-/**
- * Provides classes that are capable of interacting with the Web Audio API&#x27;s
- * AudioContext.
- *
- * @public
- * @module Audio
- */
-
-const {
-  A,
-  on,
-  Object: EmberObject
-} = Ember;
 
 /**
  * A class that represents an oscillator for a synthesizer. Capable of creating
@@ -190,46 +181,10 @@ const Oscillator = EmberObject.extend(Connectable, Playable, {
    */
   _initConnections: on(&#x27;init&#x27;, function() {
     const filters = this.get(&#x27;_filters&#x27;);
-
-    const bufferSource = Connection.create({
-      name: &#x27;audioSource&#x27;,
-      createdOnPlay: true,
-      source: &#x27;audioContext&#x27;,
-      createCommand: &#x27;createOscillator&#x27;,
-      onPlaySetAttrsOnNode: [
-        {
-          attrNameOnNode: &#x27;frequency.value&#x27;,
-          relativePath: &#x27;frequency&#x27;
-        },
-        {
-          attrNameOnNode: &#x27;type&#x27;,
-          relativePath: &#x27;type&#x27;
-        }
-      ]
-    });
-
-    const gain = Connection.create({
-      name: &#x27;gain&#x27;,
-      source: &#x27;audioContext&#x27;,
-      createCommand: &#x27;createGain&#x27;,
-      onPlaySetAttrsOnNode: [
-        {
-          attrNameOnNode: &#x27;gain.value&#x27;,
-          relativePath: &#x27;gain&#x27;
-        }
-      ]
-    });
-
-    const panner = Connection.create({
-      name: &#x27;panner&#x27;,
-      source: &#x27;audioContext&#x27;,
-      createCommand: &#x27;createStereoPanner&#x27;
-    });
-
-    const destination = Connection.create({
-      name: &#x27;destination&#x27;,
-      path: &#x27;audioContext.destination&#x27;
-    });
+    const bufferSource = this._createBufferSource();
+    const gain = this._createGainNode();
+    const panner = this._createPannerNode();
+    const destination = this._createDestinationNode();
 
     // always start with source
     const connections = A([ bufferSource ]);
@@ -247,8 +202,87 @@ const Oscillator = EmberObject.extend(Connectable, Playable, {
     connections.pushObjects([ gain, panner, destination ]);
 
     this.set(&#x27;connections&#x27;, connections);
-    this.wireConnections();
   }),
+
+  /**
+   * Creates a Connection instance backed with an &#x60;Oscillator&#x60; node.
+   *
+   * @private
+   * @method _createBufferSource
+   *
+   * @return {Connection} A connection backed with an &#x60;Oscillator&#x60; node.
+   */
+  _createBufferSource() {
+    return Connection.create({
+      name: &#x27;audioSource&#x27;,
+      createdOnPlay: true,
+      source: &#x27;audioContext&#x27;,
+      createCommand: &#x27;createOscillator&#x27;,
+      onPlaySetAttrsOnNode: [
+        {
+          attrNameOnNode: &#x27;frequency.value&#x27;,
+          relativePath: &#x27;frequency&#x27;
+        },
+        {
+          attrNameOnNode: &#x27;type&#x27;,
+          relativePath: &#x27;type&#x27;
+        }
+      ]
+    });
+  },
+
+  /**
+   * Creates a Connection instance backed with a &#x60;Gain&#x60; node.
+   *
+   * @private
+   * @method _createGainNode
+   *
+   * @return {Connection} A connection backed with a &#x60;Gain&#x60; node.
+   */
+  _createGainNode() {
+    return Connection.create({
+      name: &#x27;gain&#x27;,
+      source: &#x27;audioContext&#x27;,
+      createCommand: &#x27;createGain&#x27;,
+      onPlaySetAttrsOnNode: [
+        {
+          attrNameOnNode: &#x27;gain.value&#x27;,
+          relativePath: &#x27;gain&#x27;
+        }
+      ]
+    });
+  },
+
+  /**
+   * Creates a Connection instance backed with a &#x60;Panner&#x60; node.
+   *
+   * @private
+   * @method _createPannerNode
+   *
+   * @return {Connection} A connection backed with a &#x60;Panner&#x60; node.
+   */
+  _createPannerNode() {
+    return Connection.create({
+      name: &#x27;panner&#x27;,
+      source: &#x27;audioContext&#x27;,
+      createCommand: &#x27;createStereoPanner&#x27;
+    });
+  },
+
+  /**
+   * Creates a Connection instance backed with a &#x60;Destination&#x60; node.
+   *
+   * @private
+   * @method _createDestinationNode
+   *
+   * @return {Connection} A connection backed with a &#x60;Destination&#x60; node.
+   */
+  _createDestinationNode() {
+    return Connection.create({
+      name: &#x27;destination&#x27;,
+      path: &#x27;audioContext.destination&#x27;
+    });
+  },
 
   /**
    * Creates a Connection instance with a filter of the specified type.
@@ -276,7 +310,7 @@ const Oscillator = EmberObject.extend(Connectable, Playable, {
           relativePath: &#x60;${type}.frequency&#x60;
         },
         {
-          attrNameOnNode: &#x27;q.value&#x27;,
+          attrNameOnNode: &#x27;Q.value&#x27;,
           relativePath: &#x60;${type}.q&#x60;
         },
         {
@@ -384,8 +418,8 @@ export default Oscillator;
         </div>
     </div>
 </div>
-<script src="../assets/vendor/prettify/prettify-min-8dcb0650a8bd6a247abff6765e43040d.js" integrity="sha256-diihLR0asHHxFN+NqoV4qpSvexH85SSJukuSkTxrcEA= sha512-zTGRkp/yAiVPNmxPJ7k2NnZe7aR2xXeAGDNaQnFTbvTARElf+UXMiDydPtR3n7LVZkqioLtxhkY9funHfhIp5A==" ></script>
+<script src="../assets/vendor/prettify/prettify-min-6b0f722b2de3b84c1261bd159f76a1cc.js" integrity="sha256-RgIFfUuPERr3278WeSA7bGK7KosYMnVuYhHJH6dQBaQ= sha512-Ii/XN4bZKdqUqCXfuIK7XeVbzIPBJkVtIiiQxrALx2oY3k//vTnsjwaXoy3a6scVpxdfeFFBUsqVLv/8in9Xgg==" ></script>
 <script>prettyPrint();</script>
-<script src="../assets/js/yui-prettify-da760a61cb717e2aa0032f496f9d95d0.js" integrity="sha256-OceGphJyxBL0QHqDhUPIAqInTT4yDCdKiwPM5cM2Di8= sha512-mHOjxDVAmJtGveeZiOlcpSIj62TLFkwhtokv51d+96obX359cFYd+xdbC3Q6bCSid1EkfbzQIORLCe3MIqT/+Q==" ></script>
+<script src="../assets/js/yui-prettify-1809cb18b9e3774089dcc7a9a9859f5e.js" integrity="sha256-YDetICqsA1zPU11A6/2Vh83VcfjzlJF+fqqRtAR2PeY= sha512-+7BJlZ3+pwKiSA8VBaSFmVK3WCwKZkgsWqT1UHask2wyBfF6tvA/MfR7XOiLLsmJdbj7nSTKPiZBbDdhvV7fig==" ></script>
 </body>
 </html>

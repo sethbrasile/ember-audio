@@ -5,7 +5,7 @@
     <title>addon/services/audio.js - ember-audio</title>
     <link rel="stylesheet" href="../assets/vendor/prettify/prettify-min-ecd4a5d6c0cbee10b168f6aa000c64ea.css" integrity="sha256-HS1ihgXZ6qfUcS5BTehJhV81EZR+I5Q6zx5yGdEqbp0= sha512-T23C9FH3sSw+W00kbZbvWt8h/P1h8Euj3cklmPSZNeyGekNivnCvp7KKIFju5D3blaYVmVaD0oAjbS2c+J+huQ==" >
     <link rel="stylesheet" href="../assets/css/main-81a744c27cc7449efcd5a4308805a56f.css" id="site_styles" integrity="sha256-lmgfQjoLLIO5EO5HRKPt2FejDbtTPO0BGKxn1tqReMI= sha512-55xJjT5gmMB4vtNd+yN+XbPJaSBciawgt9pR/SJDaGxAkJBdaMIazBHi7qKjfs+3F5ZmI6yXztfpcTPyujc6Hg==" >
-    <script src="http://yui.yahooapis.com/combo?3.8.0pr2/build/yui/yui-min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/yui/3.18.0/yui/yui-min.js"></script>
 </head>
 <body class="yui3-skin-sam">
 
@@ -33,6 +33,9 @@
                             <li><a href="../modules/MusicalConcepts.html">MusicalConcepts</a>
                             </li>
                             <li><a href="../modules/utils.html">utils</a>
+                                <ul>
+                                        <li><a href="../modules/utils.html#stereo-panner-node">stereo-panner-node</a></li>
+                                </ul>
                             </li>
                     </ul>
                 </div>
@@ -69,7 +72,7 @@
             
             
             <div class="version-info">
-              Version: 0.0.0-alpha.3.06ef3755
+              Version: 1.0.2.2df10b24
             </div>
             
         </div>
@@ -80,10 +83,49 @@
 </div>
 
 <pre class="code prettyprint linenums">
-import Ember from &#x27;ember&#x27;;
-import fetch from &#x27;ember-network/fetch&#x27;;
-import { Sound, Note, SampledNote, Track, BeatTrack, Sampler, Oscillator, Font } from &#x27;ember-audio&#x27;;
-import { sortNotes, base64ToUint8, mungeSoundFont, frequencyMap } from &#x27;ember-audio/utils&#x27;;
+import { resolve, all, Promise } from &#x27;rsvp&#x27;;
+import Service from &#x27;@ember/service&#x27;;
+import {
+  Sound,
+  Note,
+  SampledNote,
+  Track,
+  BeatTrack,
+  Sampler,
+  Oscillator,
+  Font
+} from &#x27;ember-audio&#x27;;
+import {
+  sortNotes,
+  base64ToUint8,
+  mungeSoundFont,
+  frequencyMap
+} from &#x27;ember-audio/utils&#x27;;
+import StereoPannerNode from &#x27;ember-audio/utils/stereo-panner-node&#x27;;
+
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+
+// The browser&#x27;s fetch, wrapped in an RSVP promise so that everything chained
+// onto a load runs inside Ember&#x27;s run loop. Calling it inside the promise turns
+// a missing or throwing &#x60;window.fetch&#x60; into a rejection, like any failed load.
+// The handlers go on the browser&#x27;s promise at once: older Ember adopts a
+// promise a moment later, and until then a failed request would be reported
+// as an unhandled rejection.
+function fetch(src) {
+  return new Promise((resolve, reject) =&gt; window.fetch(src).then(resolve, reject));
+}
+
+// Polyfill AudioContext for Safari
+// https://gist.github.com/jakearchibald/131d7101b134b6f7bed1d8320e4da599
+if (!window.AudioContext &amp;&amp; window.webkitAudioContext) {
+  const oldFunction = AudioContext.prototype.decodeAudioData;
+
+  AudioContext.prototype.decodeAudioData = function(arraybuffer) {
+    return new Promise((resolve, reject) =&gt; oldFunction.call(this, arraybuffer, resolve, reject));
+  }
+
+  StereoPannerNode.polyfill();
+}
 
 /**
  * Provides the Audio Service
@@ -93,11 +135,8 @@ import { sortNotes, base64ToUint8, mungeSoundFont, frequencyMap } from &#x27;emb
  */
 
 const {
-  RSVP: { all, resolve },
-  Error: EmberError,
-  Logger,
-  Service
-} = Ember;
+  error, warn
+} = console;
 
 /**
  * A {{#crossLink &quot;Ember.Service&quot;}}Service{{/crossLink}} that provides methods
@@ -315,10 +354,10 @@ export default Service.extend({
        * @return {promise|array|Note} Returns a promise that resolves to an array
        * of Note instances.
        */
-      asNoteArray() {
-        return fetch(src)
-          .then((response) =&gt; response.json())
-          .then(createNoteArray);
+      async asNoteArray() {
+        const response = await fetch(src);
+        const json = await response.json();
+        return createNoteArray(json);
       }
     };
   },
@@ -512,7 +551,7 @@ export default Service.extend({
    */
   removeFromRegister(type, name) {
     const register = this._getRegisterFor(type);
-    register.set(name, null);
+    register.delete(name);
   },
 
   /**
@@ -604,8 +643,7 @@ export default Service.extend({
         return sound;
       })
       .catch((err) =&gt; {
-        console.error(&#x27;ember-audio:&#x27;, err);
-        console.error(&#x27;ember-audio:&#x27;, &#x27;This error was probably caused by a 404 or an incompatible audio file type&#x27;);
+        error(&#x27;ember-audio:&#x27;, err, &#x27;This error was probably caused by a 404 or an incompatible audio file type&#x27;);
       });
   },
 
@@ -641,10 +679,7 @@ export default Service.extend({
 
     // If the font already exists, no need to load it up again.
     if (fontsRegister.has(instrumentName)) {
-      const err = new EmberError(&#x60;ember-audio: You tried to load a soundfont instrument called &quot;${name}&quot;, but it already exists. Repeatedly loading the same soundfont all willy-nilly is unnecessary and would have a negative impact on performance, so the previously loaded instrument has been cached and will be reused unless you explicitly remove it with &quot;audioService.removeFromRegister(&#x27;font&#x27;, &#x27;${instrumentName}&#x27;)&quot;&#x60;);
-
-      Logger.error(err);
-
+      warn(&#x60;ember-audio: You tried to load a soundfont instrument called &quot;${name}&quot;, but it already exists. Repeatedly loading the same soundfont all willy-nilly is unnecessary and would have a negative impact on performance, so the previously loaded instrument has been cached and will be reused unless you explicitly remove it with &quot;audioService.removeFromRegister(&#x27;font&#x27;, &#x27;${instrumentName}&#x27;)&quot;&#x60;);
       return resolve(fontsRegister.get(instrumentName));
     }
 
@@ -665,7 +700,7 @@ export default Service.extend({
       // Also sets the note on the corresponding font in the _fonts register.
       .then((keyValuePairs) =&gt; this._createNoteObjectsForFont(keyValuePairs, instrumentName))
 
-      .catch((err) =&gt; console.error(&#x27;ember-audio:&#x27;, err));
+      .catch((err) =&gt; error(&#x27;ember-audio:&#x27;, err));
   },
 
   /**
@@ -728,12 +763,10 @@ export default Service.extend({
     const ctx = this.get(&#x27;audioContext&#x27;);
     const promises = [];
 
-    function decodeNote(noteName, buffer) {
+    async function decodeNote(noteName, buffer) {
       // Get web audio api audio data from array buffer
-      return ctx.decodeAudioData(buffer)
-
-      // Set promise value to array with note name and decoded note data
-      .then((decodedNote) =&gt; [noteName, decodedNote]);
+      const decodedNote = await ctx.decodeAudioData(buffer);
+      return [noteName, decodedNote];
     }
 
     for (let noteName in notes) {
@@ -799,8 +832,8 @@ export default Service.extend({
         </div>
     </div>
 </div>
-<script src="../assets/vendor/prettify/prettify-min-8dcb0650a8bd6a247abff6765e43040d.js" integrity="sha256-diihLR0asHHxFN+NqoV4qpSvexH85SSJukuSkTxrcEA= sha512-zTGRkp/yAiVPNmxPJ7k2NnZe7aR2xXeAGDNaQnFTbvTARElf+UXMiDydPtR3n7LVZkqioLtxhkY9funHfhIp5A==" ></script>
+<script src="../assets/vendor/prettify/prettify-min-6b0f722b2de3b84c1261bd159f76a1cc.js" integrity="sha256-RgIFfUuPERr3278WeSA7bGK7KosYMnVuYhHJH6dQBaQ= sha512-Ii/XN4bZKdqUqCXfuIK7XeVbzIPBJkVtIiiQxrALx2oY3k//vTnsjwaXoy3a6scVpxdfeFFBUsqVLv/8in9Xgg==" ></script>
 <script>prettyPrint();</script>
-<script src="../assets/js/yui-prettify-da760a61cb717e2aa0032f496f9d95d0.js" integrity="sha256-OceGphJyxBL0QHqDhUPIAqInTT4yDCdKiwPM5cM2Di8= sha512-mHOjxDVAmJtGveeZiOlcpSIj62TLFkwhtokv51d+96obX359cFYd+xdbC3Q6bCSid1EkfbzQIORLCe3MIqT/+Q==" ></script>
+<script src="../assets/js/yui-prettify-1809cb18b9e3774089dcc7a9a9859f5e.js" integrity="sha256-YDetICqsA1zPU11A6/2Vh83VcfjzlJF+fqqRtAR2PeY= sha512-+7BJlZ3+pwKiSA8VBaSFmVK3WCwKZkgsWqT1UHask2wyBfF6tvA/MfR7XOiLLsmJdbj7nSTKPiZBbDdhvV7fig==" ></script>
 </body>
 </html>

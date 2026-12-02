@@ -5,7 +5,7 @@
     <title>utils - ember-audio</title>
     <link rel="stylesheet" href="../assets/vendor/prettify/prettify-min-ecd4a5d6c0cbee10b168f6aa000c64ea.css" integrity="sha256-HS1ihgXZ6qfUcS5BTehJhV81EZR+I5Q6zx5yGdEqbp0= sha512-T23C9FH3sSw+W00kbZbvWt8h/P1h8Euj3cklmPSZNeyGekNivnCvp7KKIFju5D3blaYVmVaD0oAjbS2c+J+huQ==" >
     <link rel="stylesheet" href="../assets/css/main-81a744c27cc7449efcd5a4308805a56f.css" id="site_styles" integrity="sha256-lmgfQjoLLIO5EO5HRKPt2FejDbtTPO0BGKxn1tqReMI= sha512-55xJjT5gmMB4vtNd+yN+XbPJaSBciawgt9pR/SJDaGxAkJBdaMIazBHi7qKjfs+3F5ZmI6yXztfpcTPyujc6Hg==" >
-    <script src="http://yui.yahooapis.com/combo?3.8.0pr2/build/yui/yui-min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/yui/3.18.0/yui/yui-min.js"></script>
 </head>
 <body class="yui3-skin-sam">
 
@@ -33,6 +33,9 @@
                             <li><a href="../modules/MusicalConcepts.html">MusicalConcepts</a>
                             </li>
                             <li><a href="../modules/utils.html">utils</a>
+                                <ul>
+                                        <li><a href="../modules/utils.html#stereo-panner-node">stereo-panner-node</a></li>
+                                </ul>
                             </li>
                     </ul>
                 </div>
@@ -103,10 +106,12 @@
                       <li><a href="#method_createOctavesWithNotes">createOctavesWithNotes</a></li>
                       <li><a href="#method_extractOctaves">extractOctaves</a></li>
                       <li><a href="#method_flatten">flatten</a></li>
+                      <li><a href="#method_install">install</a></li>
                       <li><a href="#method_mungeSoundFont">mungeSoundFont</a></li>
                       <li><a href="#method_noteSort">noteSort</a></li>
                       <li><a href="#method_octaveShift">octaveShift</a></li>
                       <li><a href="#method_octaveSort">octaveSort</a></li>
+                      <li><a href="#method_polyfill">polyfill</a></li>
                       <li><a href="#method_stripDuplicateOctaves">stripDuplicateOctaves</a></li>
                   </ul>
               </div>
@@ -115,7 +120,7 @@
             
             
             <div class="version-info">
-              Version: 0.0.0-alpha.3.06ef3755
+              Version: 1.0.2.2df10b24
             </div>
             
         </div>
@@ -185,7 +190,7 @@
           </td>
           <td>
             <div class="method-name ">
-              <a href="#method_zeroify">zeroify</a>(input): <a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a>
+              <a href="#method_zeroify">zeroify</a>(input): <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a>
             </div>
             <div class="short-description">
               <p>Formats a number and converts to string: 6 becomes '06'</p>
@@ -241,7 +246,7 @@
           </td>
           <td>
             <div class="method-name ">
-              <a href="#method_createOctavesWithNotes">createOctavesWithNotes</a>(data): <a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/Ember.MutableArray.html" class="crosslink external" target="_blank">Ember.MutableArray</a>
+              <a href="#method_createOctavesWithNotes">createOctavesWithNotes</a>(data): Ember.MutableArray
             </div>
             <div class="short-description">
               <p>Accepts an array of two arrays, [0] being an array of Note objects, [1] being all the available octaves. Returns a single array made up of arrays of Note objects, organized by octave. Each inner array represents all of the notes in an octave.</p>
@@ -275,6 +280,21 @@
             </div>
             <div class="short-description">
               <p>Flattens an array of arrays into a shallow array.</p>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            private
+            
+            
+          </td>
+          <td>
+            <div class="method-name ">
+              <a href="#method_install">install</a>( )
+            </div>
+            <div class="short-description">
+              <p>Replaces <code>createStereoPanner</code> on audio contexts with this implementation.</p>
             </div>
           </td>
         </tr>
@@ -346,6 +366,21 @@
           </td>
           <td>
             <div class="method-name ">
+              <a href="#method_polyfill">polyfill</a>( )
+            </div>
+            <div class="short-description">
+              <p>Adds <code>createStereoPanner</code> to audio contexts that do not have it. Does nothing when the browser already provides one.</p>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            private
+            
+            
+          </td>
+          <td>
+            <div class="method-name ">
               <a href="#method_stripDuplicateOctaves">stripDuplicateOctaves</a>([notes, octaves]): <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array" class="crosslink external" target="_blank">Array</a>
             </div>
             <div class="short-description">
@@ -372,7 +407,7 @@
     <h2 id="public-methods">Public Methods</h2>
 <div class="method item public">
     <div id="method_sortNotes" class="title">
-        <span class="source-link"><a href="../files/addon_utils_note-methods.js.html#l13"><code>addon&#x2F;utils&#x2F;note-methods.js:13</code></a></span>
+        <span class="source-link"><a href="../files/addon_utils_note-methods.js.html#l9"><code>addon&#x2F;utils&#x2F;note-methods.js:9</code></a></span>
         <h3 class="">
             public
             
@@ -515,7 +550,7 @@ is greater than this value, this value will be returned instead.</p>
             public
             
             
-            zeroify(input): <a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a>
+            zeroify(input): <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a>
         </h3>
     </div>
 
@@ -557,7 +592,7 @@ is greater than this value, this value will be returned instead.</p>
       <div class="return">
         <h4>Return:</h4>
         <div>
-          <span class="return-type"><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></span>
+          <span class="return-type"><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></span>
           <span class="return-description"><p>The number formatted and converted to string</p>
 </span>
         </div>
@@ -572,7 +607,7 @@ is greater than this value, this value will be returned instead.</p>
         <h2 id="private-methods">Private Methods</h2>
 <div class="method item private">
     <div id="method_arraySwap" class="title">
-        <span class="source-link"><a href="../files/addon_utils_array-methods.js.html#l12"><code>addon&#x2F;utils&#x2F;array-methods.js:12</code></a></span>
+        <span class="source-link"><a href="../files/addon_utils_array-methods.js.html#l8"><code>addon&#x2F;utils&#x2F;array-methods.js:8</code></a></span>
         <h3 class="">
             private
             
@@ -672,7 +707,7 @@ chunk to the end of the second chunk.</p>
           <tbody>
             <tr>
               <td>base64String</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -680,7 +715,7 @@ chunk to the end of the second chunk.</p>
                   
                 </ul>
               </td>
-              <td><p>The base64 string that you'd like to be converted.</p>
+              <td><p>The base64 string that you'd like to be converted into a Uint8Array.</p>
 </td>
             </tr>
 
@@ -701,12 +736,12 @@ chunk to the end of the second chunk.</p>
 </div>
 <div class="method item private">
     <div id="method_createOctavesWithNotes" class="title">
-        <span class="source-link"><a href="../files/addon_utils_note-methods.js.html#l128"><code>addon&#x2F;utils&#x2F;note-methods.js:128</code></a></span>
+        <span class="source-link"><a href="../files/addon_utils_note-methods.js.html#l124"><code>addon&#x2F;utils&#x2F;note-methods.js:124</code></a></span>
         <h3 class="">
             private
             
             
-            createOctavesWithNotes(data): <a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/Ember.MutableArray.html" class="crosslink external" target="_blank">Ember.MutableArray</a>
+            createOctavesWithNotes(data): Ember.MutableArray
         </h3>
     </div>
 
@@ -751,7 +786,7 @@ represents all of the notes in an octave.</p>
       <div class="return">
         <h4>Return:</h4>
         <div>
-          <span class="return-type"><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/Ember.MutableArray.html" class="crosslink external" target="_blank">Ember.MutableArray</a></span>
+          <span class="return-type">Ember.MutableArray</span>
           <span class="return-description"></span>
         </div>
       </div>
@@ -760,7 +795,7 @@ represents all of the notes in an octave.</p>
 </div>
 <div class="method item private">
     <div id="method_extractOctaves" class="title">
-        <span class="source-link"><a href="../files/addon_utils_note-methods.js.html#l97"><code>addon&#x2F;utils&#x2F;note-methods.js:97</code></a></span>
+        <span class="source-link"><a href="../files/addon_utils_note-methods.js.html#l93"><code>addon&#x2F;utils&#x2F;note-methods.js:93</code></a></span>
         <h3 class="">
             private
             
@@ -819,7 +854,7 @@ array, [1] is an array of all the octaves in the original array.</p>
 </div>
 <div class="method item private">
     <div id="method_flatten" class="title">
-        <span class="source-link"><a href="../files/addon_utils_array-methods.js.html#l28"><code>addon&#x2F;utils&#x2F;array-methods.js:28</code></a></span>
+        <span class="source-link"><a href="../files/addon_utils_array-methods.js.html#l24"><code>addon&#x2F;utils&#x2F;array-methods.js:24</code></a></span>
         <h3 class="">
             private
             
@@ -875,8 +910,28 @@ array, [1] is an array of all the octaves in the original array.</p>
 
 </div>
 <div class="method item private">
+    <div id="method_install" class="title">
+        <span class="source-link"><a href="../files/addon_utils_stereo-panner-node.js.html#l162"><code>addon&#x2F;utils&#x2F;stereo-panner-node.js:162</code></a></span>
+        <h3 class="">
+            private
+            
+            
+            install( )
+        </h3>
+    </div>
+
+
+
+    <div class="method-description"><p>Replaces <code>createStereoPanner</code> on audio contexts with this implementation.</p>
+</div>
+
+
+
+
+</div>
+<div class="method item private">
     <div id="method_mungeSoundFont" class="title">
-        <span class="source-link"><a href="../files/addon_utils_decode-base64.js.html#l38"><code>addon&#x2F;utils&#x2F;decode-base64.js:38</code></a></span>
+        <span class="source-link"><a href="../files/addon_utils_decode-base64.js.html#l22"><code>addon&#x2F;utils&#x2F;decode-base64.js:22</code></a></span>
         <h3 class="">
             private
             
@@ -905,7 +960,7 @@ object. Keys are note names and values are base64 encoded strings.</p>
           <tbody>
             <tr>
               <td>soundfont</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -934,7 +989,7 @@ object. Keys are note names and values are base64 encoded strings.</p>
 </div>
 <div class="method item private">
     <div id="method_noteSort" class="title">
-        <span class="source-link"><a href="../files/addon_utils_note-methods.js.html#l145"><code>addon&#x2F;utils&#x2F;note-methods.js:145</code></a></span>
+        <span class="source-link"><a href="../files/addon_utils_note-methods.js.html#l141"><code>addon&#x2F;utils&#x2F;note-methods.js:141</code></a></span>
         <h3 class="">
             private
             
@@ -1009,7 +1064,7 @@ before naturals.</p>
 </div>
 <div class="method item private">
     <div id="method_octaveShift" class="title">
-        <span class="source-link"><a href="../files/addon_utils_note-methods.js.html#l45"><code>addon&#x2F;utils&#x2F;note-methods.js:45</code></a></span>
+        <span class="source-link"><a href="../files/addon_utils_note-methods.js.html#l41"><code>addon&#x2F;utils&#x2F;note-methods.js:41</code></a></span>
         <h3 class="">
             private
             
@@ -1067,8 +1122,8 @@ array, instead of at "A" (alphabetically).</p>
       </div>
 
 
-        <h4>Example:</h4>
-        <pre class="code prettyprint"><code>This is hard to explain. Here's an example.
+      <h4>Example:</h4>
+      <pre class="code prettyprint"><code>This is hard to explain. Here's an example.
 (Simplified, as the real notes are objects)
 
 Example input: [['A0', 'B0'], ['A1', 'B1', 'C1', 'D1']]
@@ -1077,7 +1132,7 @@ Example output: [['A0', 'B0'], ['C1', 'D1', 'A1', 'B1']]</code></pre>
 </div>
 <div class="method item private">
     <div id="method_octaveSort" class="title">
-        <span class="source-link"><a href="../files/addon_utils_note-methods.js.html#l82"><code>addon&#x2F;utils&#x2F;note-methods.js:82</code></a></span>
+        <span class="source-link"><a href="../files/addon_utils_note-methods.js.html#l78"><code>addon&#x2F;utils&#x2F;note-methods.js:78</code></a></span>
         <h3 class="">
             private
             
@@ -1134,8 +1189,29 @@ Example output: [['A0', 'B0'], ['C1', 'D1', 'A1', 'B1']]</code></pre>
 
 </div>
 <div class="method item private">
+    <div id="method_polyfill" class="title">
+        <span class="source-link"><a href="../files/addon_utils_stereo-panner-node.js.html#l147"><code>addon&#x2F;utils&#x2F;stereo-panner-node.js:147</code></a></span>
+        <h3 class="">
+            private
+            
+            
+            polyfill( )
+        </h3>
+    </div>
+
+
+
+    <div class="method-description"><p>Adds <code>createStereoPanner</code> to audio contexts that do not have it. Does nothing
+when the browser already provides one.</p>
+</div>
+
+
+
+
+</div>
+<div class="method item private">
     <div id="method_stripDuplicateOctaves" class="title">
-        <span class="source-link"><a href="../files/addon_utils_note-methods.js.html#l113"><code>addon&#x2F;utils&#x2F;note-methods.js:113</code></a></span>
+        <span class="source-link"><a href="../files/addon_utils_note-methods.js.html#l109"><code>addon&#x2F;utils&#x2F;note-methods.js:109</code></a></span>
         <h3 class="">
             private
             
@@ -1198,8 +1274,8 @@ array, but with array at index [1] uniq'd and sorted alphabetically.</p>
         </div>
     </div>
 </div>
-<script src="../assets/vendor/prettify/prettify-min-8dcb0650a8bd6a247abff6765e43040d.js" integrity="sha256-diihLR0asHHxFN+NqoV4qpSvexH85SSJukuSkTxrcEA= sha512-zTGRkp/yAiVPNmxPJ7k2NnZe7aR2xXeAGDNaQnFTbvTARElf+UXMiDydPtR3n7LVZkqioLtxhkY9funHfhIp5A==" ></script>
+<script src="../assets/vendor/prettify/prettify-min-6b0f722b2de3b84c1261bd159f76a1cc.js" integrity="sha256-RgIFfUuPERr3278WeSA7bGK7KosYMnVuYhHJH6dQBaQ= sha512-Ii/XN4bZKdqUqCXfuIK7XeVbzIPBJkVtIiiQxrALx2oY3k//vTnsjwaXoy3a6scVpxdfeFFBUsqVLv/8in9Xgg==" ></script>
 <script>prettyPrint();</script>
-<script src="../assets/js/yui-prettify-da760a61cb717e2aa0032f496f9d95d0.js" integrity="sha256-OceGphJyxBL0QHqDhUPIAqInTT4yDCdKiwPM5cM2Di8= sha512-mHOjxDVAmJtGveeZiOlcpSIj62TLFkwhtokv51d+96obX359cFYd+xdbC3Q6bCSid1EkfbzQIORLCe3MIqT/+Q==" ></script>
+<script src="../assets/js/yui-prettify-1809cb18b9e3774089dcc7a9a9859f5e.js" integrity="sha256-YDetICqsA1zPU11A6/2Vh83VcfjzlJF+fqqRtAR2PeY= sha512-+7BJlZ3+pwKiSA8VBaSFmVK3WCwKZkgsWqT1UHask2wyBfF6tvA/MfR7XOiLLsmJdbj7nSTKPiZBbDdhvV7fig==" ></script>
 </body>
 </html>

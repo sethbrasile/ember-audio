@@ -2,7 +2,7 @@
     "project": {
         "name": "ember-audio",
         "description": "An Ember addon that makes working with the Web Audio API super EZ",
-        "version": "0.0.0-alpha.3.06ef3755"
+        "version": "1.0.2.2df10b24"
     },
     "files": {
         "addon/classes/beat-track.js": {
@@ -44,6 +44,7 @@
         "addon/classes/index.js": {
             "name": "addon/classes/index.js",
             "modules": {
+                "Audio": 1,
                 "AudioHelpers": 1
             },
             "classes": {},
@@ -79,7 +80,9 @@
         },
         "addon/classes/sampled-note.js": {
             "name": "addon/classes/sampled-note.js",
-            "modules": {},
+            "modules": {
+                "MusicalConcepts": 1
+            },
             "classes": {
                 "SampledNote": 1
             },
@@ -124,9 +127,7 @@
         },
         "addon/mixins/musical-identity.js": {
             "name": "addon/mixins/musical-identity.js",
-            "modules": {
-                "MusicalConcepts": 1
-            },
+            "modules": {},
             "classes": {
                 "MusicalIdentity": 1
             },
@@ -135,9 +136,7 @@
         },
         "addon/mixins/playable.js": {
             "name": "addon/mixins/playable.js",
-            "modules": {
-                "Audio": 1
-            },
+            "modules": {},
             "classes": {
                 "Playable": 1
             },
@@ -185,6 +184,15 @@
             "fors": {},
             "namespaces": {}
         },
+        "addon/utils/stereo-panner-node.js": {
+            "name": "addon/utils/stereo-panner-node.js",
+            "modules": {
+                "stereo-panner-node": 1
+            },
+            "classes": {},
+            "fors": {},
+            "namespaces": {}
+        },
         "addon/utils/within-range.js": {
             "name": "addon/utils/within-range.js",
             "modules": {},
@@ -209,20 +217,15 @@
             "elements": {},
             "classes": {
                 "BeatTrack": 1,
-                "Font": 1,
-                "LayeredSound": 1,
-                "Oscillator": 1,
-                "Sampler": 1,
-                "Sound": 1,
-                "Track": 1,
-                "Connectable": 1,
-                "Playable": 1
+                "Beat": 1,
+                "Connection": 1,
+                "Font": 1
             },
             "fors": {},
             "namespaces": {},
             "tag": "module",
-            "file": "addon/mixins/playable.js",
-            "line": 16,
+            "file": "addon/classes/font.js",
+            "line": 5,
             "description": "Provides classes that are capable of interacting with the Web Audio API's\nAudioContext.",
             "access": "public",
             "tagname": ""
@@ -232,16 +235,19 @@
             "submodules": {},
             "elements": {},
             "classes": {
-                "Beat": 1,
-                "Note": 1,
                 "SampledNote": 1,
-                "MusicalIdentity": 1
+                "Sampler": 1,
+                "Sound": 1,
+                "Track": 1,
+                "Connectable": 1,
+                "MusicalIdentity": 1,
+                "Playable": 1
             },
             "fors": {},
             "namespaces": {},
             "tag": "module",
-            "file": "addon/mixins/musical-identity.js",
-            "line": 17,
+            "file": "addon/mixins/playable.js",
+            "line": 4,
             "description": "Provides helper classes that represent musical concepts meant to be used by\nclasses from the Audio module.",
             "access": "public",
             "tagname": ""
@@ -251,13 +257,15 @@
             "submodules": {},
             "elements": {},
             "classes": {
-                "Connection": 1
+                "LayeredSound": 1,
+                "Note": 1,
+                "Oscillator": 1
             },
             "fors": {},
             "namespaces": {},
             "tag": "module",
-            "file": "addon/classes/connection.js",
-            "line": 17,
+            "file": "addon/classes/oscillator.js",
+            "line": 7,
             "description": "Provides classes that interact with the Web Audio API indirectly by providing\ndata models for the classes in the Audio module to consume.",
             "access": "public",
             "tagname": ""
@@ -273,14 +281,16 @@
             "namespaces": {},
             "tag": "module",
             "file": "addon/services/audio.js",
-            "line": 20,
+            "line": 56,
             "description": "Provides the Audio Service",
             "access": "public",
             "tagname": ""
         },
         "utils": {
             "name": "utils",
-            "submodules": {},
+            "submodules": {
+                "stereo-panner-node": 1
+            },
             "elements": {},
             "classes": {
                 "utils": 1
@@ -291,6 +301,22 @@
             "file": "addon/utils/zeroify.js",
             "line": 1,
             "access": "public",
+            "tagname": ""
+        },
+        "stereo-panner-node": {
+            "name": "stereo-panner-node",
+            "submodules": {},
+            "elements": {},
+            "classes": {},
+            "fors": {},
+            "is_submodule": 1,
+            "namespaces": {},
+            "module": "utils",
+            "namespace": "",
+            "file": "addon/utils/stereo-panner-node.js",
+            "line": 1,
+            "description": "A StereoPannerNode for browsers that have the Web Audio API but lack\n`createStereoPanner` (Safari before 14.1).\n\nAdapted from stereo-panner-node 1.4.0:\nhttps://github.com/mohayonao/stereo-panner-node\n\nThe npm package reads the audio context classes from `global`, which\nbrowser bundlers no longer define, so importing it threw\n\"global is not defined\". This copy reads them from `window` instead.\n\nstereo-panner-node is used under the MIT License:\n\nCopyright (c) Nao Yonamine (http://mohayonao.mit-license.org/)\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+            "access": "private",
             "tagname": ""
         }
     },
@@ -304,9 +330,8 @@
             "plugin_for": [],
             "extension_for": [],
             "module": "Audio",
-            "namespace": "",
             "file": "addon/classes/beat-track.js",
-            "line": 19,
+            "line": 7,
             "description": "An instance of this class has a single \"sound\" (comprised of one or multiple\naudio sources) but provides methods to play that sound repeatedly, mixed with\n\"rests,\" in a rhythmic way. An instance of this class behaves very similarly\nto a \"lane\" on a drum machine.",
             "access": "public",
             "tagname": "",
@@ -323,10 +348,9 @@
             "extensions": [],
             "plugin_for": [],
             "extension_for": [],
-            "module": "MusicalConcepts",
-            "namespace": "",
+            "module": "Audio",
             "file": "addon/classes/beat.js",
-            "line": 16,
+            "line": 4,
             "description": "This class represents a single \"beat\" for a rhythmic instrument. An instance of this\nclass can be set to `active` or not to facilitate the way that most drum\nmachines work (when a beat is not `active`, the time that it occupies still\nexists, but it does not cause audio to play, effectively resulting in a\n\"rest\"). It provides properties that track when it is played, and when a \"rest\"\nis played in it's place.\n\nThis class does not have the ability to create audio on it's own and is\nexpected be a \"child\" of one of the Sound classes. See it's implementation in\n{{#crossLink \"BeatTrack\"}}BeatTrack{{/crossLink}} for an example.\n\n    // Cannot play audio on it's own.\n    // Must pass in parentPlay and/or parentPlayIn from a parent class.\n    Beat.create({\n      _parentPlayIn: this.playIn.bind(this),\n      _parentPlay: this.play.bind(this),\n    });",
             "access": "public",
             "tagname": "",
@@ -342,10 +366,9 @@
             "extensions": [],
             "plugin_for": [],
             "extension_for": [],
-            "module": "AudioHelpers",
-            "namespace": "",
+            "module": "Audio",
             "file": "addon/classes/connection.js",
-            "line": 17,
+            "line": 5,
             "description": "This class represents a single connection in a Sound instance's connections\narray. It is mostly just a wrapper around an AudioNode instance. It defines\nsome standards for how to handle the behaviors of different AudioNode types.\nMost connections create their corresponding AudioNode immediately, but some\nAudioNodes are \"throw-away\" and have to be created each time a Sound instance\nis played.\n\nMost properties in this class just define how to go about getting/creating an\nAudioNode instance and setting it on this class' `node` property. Some define\nhow to set properties on the AudioNode instance after it has been created.",
             "access": "public",
             "tagname": ""
@@ -359,9 +382,8 @@
             "plugin_for": [],
             "extension_for": [],
             "module": "Audio",
-            "namespace": "",
             "file": "addon/classes/font.js",
-            "line": 17,
+            "line": 5,
             "description": "Allows multiple Note instances to be loaded up and played via their\n`identifier`.",
             "access": "public",
             "tagname": ""
@@ -374,10 +396,10 @@
             "extensions": [],
             "plugin_for": [],
             "extension_for": [],
-            "module": "Audio",
+            "module": "AudioHelpers",
             "namespace": "",
             "file": "addon/classes/layered-sound.js",
-            "line": 17,
+            "line": 5,
             "description": "Allows multiple instances of anything that uses\n{{#crossLink \"Playable\"}}{{/crossLink}} to be loaded up and played at the\nsame time.",
             "access": "public",
             "tagname": ""
@@ -390,10 +412,10 @@
             "extensions": [],
             "plugin_for": [],
             "extension_for": [],
-            "module": "MusicalConcepts",
+            "module": "AudioHelpers",
             "namespace": "",
             "file": "addon/classes/note.js",
-            "line": 16,
+            "line": 4,
             "description": "A class that represents a musical note, but does not carry any audio data.\n\nThis class only makes sense when used in the context of a collection, as the\nonly functionality it provides serves to facilitate identification.",
             "access": "public",
             "tagname": "",
@@ -409,10 +431,10 @@
             "extensions": [],
             "plugin_for": [],
             "extension_for": [],
-            "module": "Audio",
+            "module": "AudioHelpers",
             "namespace": "",
             "file": "addon/classes/oscillator.js",
-            "line": 19,
+            "line": 7,
             "description": "A class that represents an oscillator for a synthesizer. Capable of creating\nand playing a waveform of specified `type` at a specified `frequency`.\n\nAll filters from {{#crossLink \"BiquadFilterNode\"}}{{/crossLink}} are\navailable and can be enabled by providing a pojo for a given filter.\n\n    // 200Hz sine wave w/highpass at 600Hz and lowpass created but not filtering\n    const osc = audioService.createOscillator({\n      frequency: 200,\n      highpass: { frequency: 600 },\n      lowpass: {}\n    });\n\n    // or\n    import { Oscillator } from 'ember-audio';\n    const audioContext = audioService.get('audioContext');\n    const osc = Oscillator.create({\n      audioContext,\n      frequency: 200,\n      highpass: { frequency: 600 },\n      lowpass: {}\n    });",
             "access": "public",
             "tagname": "",
@@ -452,10 +474,10 @@
             "extensions": [],
             "plugin_for": [],
             "extension_for": [],
-            "module": "Audio",
+            "module": "MusicalConcepts",
             "namespace": "",
             "file": "addon/classes/sampler.js",
-            "line": 16,
+            "line": 4,
             "description": "An instance of the Sampler class behaves just like a Sound, but allows\nmany {{#crossLink \"AudioBuffer\"}}AudioBuffers{{/crossLink}} to exist and\nautomatically alternately plays them (round-robin) each time any of the play\nmethods are called.",
             "access": "public",
             "tagname": "",
@@ -472,10 +494,10 @@
             "extensions": [],
             "plugin_for": [],
             "extension_for": [],
-            "module": "Audio",
+            "module": "MusicalConcepts",
             "namespace": "",
             "file": "addon/classes/sound.js",
-            "line": 18,
+            "line": 5,
             "description": "The Sound class provides the core functionality for\ninteracting with the Web Audio API's AudioContext, and is the base class for\nall other {{#crossLinkModule \"Audio\"}}{{/crossLinkModule}} types. It prepares\nan audio source, provides various methods for interacting with the audio source,\ncreates {{#crossLink \"AudioNode\"}}AudioNodes{{/crossLink}} from the\nconnections array, sets up the necessary connections/routing between them,\nand provides some methods to {{#crossLink \"Playable/play:method\"}}{{/crossLink}}\nand {{#crossLink \"Sound/stop:method\"}}{{/crossLink}} the audio source.",
             "access": "public",
             "tagname": "",
@@ -492,10 +514,10 @@
             "extensions": [],
             "plugin_for": [],
             "extension_for": [],
-            "module": "Audio",
+            "module": "MusicalConcepts",
             "namespace": "",
             "file": "addon/classes/track.js",
-            "line": 17,
+            "line": 5,
             "description": "A class that represents a \"track\" of music, similar in concept to a track on\na CD or an MP3 player. Provides methods for tracking the play position of the\nunderlying {{#crossLink \"AudioBuffer\"}}{{/crossLink}}, and pausing/resuming.",
             "access": "public",
             "tagname": "",
@@ -515,10 +537,10 @@
                 "Oscillator",
                 "Sound"
             ],
-            "module": "Audio",
+            "module": "MusicalConcepts",
             "namespace": "",
             "file": "addon/mixins/connectable.js",
-            "line": 21,
+            "line": 55,
             "description": "A mixin that allows an object to create AudioNodes and connect them together.\nDepends on `audioContext` being available on the consuming object.",
             "access": "public",
             "tagname": "",
@@ -543,7 +565,7 @@
             "module": "MusicalConcepts",
             "namespace": "",
             "file": "addon/mixins/musical-identity.js",
-            "line": 17,
+            "line": 5,
             "description": "This mixin allows an object to have an awareness of it's \"musical identity\"\nor \"note value\" based on western musical standards (a standard piano).\nIf any of the following are provided, all of the remaining properties will be\ncalculated:\n\n1. frequency\n2. identifier (i.e. \"Ab1\")\n3. letter, octave, and (optionally) accidental\n\nThis mixin only makes sense when the consuming object is part of a collection,\nas the only functionality it provides serves to facilitate identification.",
             "access": "public",
             "tagname": ""
@@ -559,10 +581,10 @@
                 "Oscillator",
                 "Sound"
             ],
-            "module": "Audio",
+            "module": "MusicalConcepts",
             "namespace": "",
             "file": "addon/mixins/playable.js",
-            "line": 16,
+            "line": 4,
             "description": "A mixin that allows an object to start and stop an audio source, now or in\nthe future, as well as track whether the audio source is currently playing or\nnot.\n\nConsuming object must implement `wireConnections` and `getNodeFrom` methods.\nThese methods are included in the {{#crossLink \"Connectable\"}}{{/crossLink}}\nmixin.",
             "access": "public",
             "tagname": ""
@@ -578,7 +600,7 @@
             "module": "AudioService",
             "namespace": "",
             "file": "addon/services/audio.js",
-            "line": 20,
+            "line": 56,
             "description": "A {{#crossLink \"Ember.Service\"}}Service{{/crossLink}} that provides methods\nfor interacting with the various\n{{#crossLinkModule \"Audio\"}}{{/crossLinkModule}} classes and the Web Audio\nAPI's {{#crossLink \"AudioContext\"}}{{/crossLink}}. This can be thought of as\nthe \"entrypoint\" to using ember-audio. An application using ember-audio\nshould use this service for all interactions with the Web Audio API.\n\n    Ember.Something.extend({\n      audio: Ember.inject.service(),\n\n      loadSound() {\n        return this.get('audio').load('some.mp3').asSound('some-sound');\n      }\n    });",
             "access": "public",
             "tagname": "",
@@ -608,19 +630,18 @@
     "classitems": [
         {
             "file": "addon/classes/beat-track.js",
-            "line": 35,
+            "line": 23,
             "description": "Determines the number of beats in a BeatTrack instance.",
             "access": "public",
             "tagname": "",
             "itemtype": "property",
             "name": "numBeats",
             "type": "{number}",
-            "class": "BeatTrack",
-            "module": "Audio"
+            "class": "BeatTrack"
         },
         {
             "file": "addon/classes/beat-track.js",
-            "line": 44,
+            "line": 32,
             "description": "If specified, Determines length of time, in milliseconds, before isPlaying\nand currentTimeIsPlaying are automatically switched back to false after\nhaving been switched to true for each beat. 100ms is used by default.",
             "access": "public",
             "tagname": "",
@@ -628,24 +649,22 @@
             "name": "duration",
             "type": "{number}",
             "default": "100",
-            "class": "BeatTrack",
-            "module": "Audio"
+            "class": "BeatTrack"
         },
         {
             "file": "addon/classes/beat-track.js",
-            "line": 56,
+            "line": 44,
             "description": "Computed property. An array of Beat instances. The number of Beat instances\nin the array is always the same as the `numBeats` property. If 'numBeats'\nor duration changes. This property will be recomputed, but any beats that\npreviously existed are reused so that they will maintain their `active`\nstate.",
             "access": "public",
             "tagname": "",
             "itemtype": "property",
             "name": "beats",
             "type": "{array|Beat}",
-            "class": "BeatTrack",
-            "module": "Audio"
+            "class": "BeatTrack"
         },
         {
             "file": "addon/classes/beat-track.js",
-            "line": 96,
+            "line": 84,
             "description": "Calls play on all Beat instances in the beats array.",
             "access": "public",
             "tagname": "",
@@ -663,12 +682,11 @@
                     "type": "Number"
                 }
             ],
-            "class": "BeatTrack",
-            "module": "Audio"
+            "class": "BeatTrack"
         },
         {
             "file": "addon/classes/beat-track.js",
-            "line": 112,
+            "line": 100,
             "description": "Calls play on `active` Beat instances in the beats array. Any beat that\nis not marked active is effectively a \"rest\".",
             "access": "public",
             "tagname": "",
@@ -686,12 +704,11 @@
                     "type": "Number"
                 }
             ],
-            "class": "BeatTrack",
-            "module": "Audio"
+            "class": "BeatTrack"
         },
         {
             "file": "addon/classes/beat-track.js",
-            "line": 129,
+            "line": 117,
             "description": "The underlying method behind playBeats and playActiveBeats.",
             "access": "private",
             "tagname": "",
@@ -714,24 +731,22 @@
                     "type": "Number"
                 }
             ],
-            "class": "BeatTrack",
-            "module": "Audio"
+            "class": "BeatTrack"
         },
         {
             "file": "addon/classes/beat.js",
-            "line": 41,
+            "line": 29,
             "description": "If `active` is `true`, all methods of play will cause this instance to play.\nIf `active` is `false`, the `playIfActive()` and `ifActivePlayIn()`\nmethods will treat this instance as a rest (a timed period of silence).",
             "access": "public",
             "tagname": "",
             "itemtype": "property",
             "name": "active",
             "type": "{boolean}",
-            "class": "Beat",
-            "module": "MusicalConcepts"
+            "class": "Beat"
         },
         {
             "file": "addon/classes/beat.js",
-            "line": 52,
+            "line": 40,
             "description": "Whether a Beat instance is currently playing, considering both active and\ninactive beats (rests). When switched to `true`, is automatically returned\nto false after the time specified by the duration property.",
             "access": "public",
             "tagname": "",
@@ -739,12 +754,11 @@
             "name": "currentTimeIsPlaying",
             "type": "{boolean}",
             "default": "false",
-            "class": "Beat",
-            "module": "MusicalConcepts"
+            "class": "Beat"
         },
         {
             "file": "addon/classes/beat.js",
-            "line": 64,
+            "line": 52,
             "description": "Whether a Beat instance is currently playing, considering only active beats.\nWhen switched to `true`, is automatically returned to false after the time\nspecified by the duration property.",
             "access": "public",
             "tagname": "",
@@ -752,24 +766,22 @@
             "name": "isPlaying",
             "type": "{boolean}",
             "default": "false",
-            "class": "Beat",
-            "module": "MusicalConcepts"
+            "class": "Beat"
         },
         {
             "file": "addon/classes/beat.js",
-            "line": 76,
+            "line": 64,
             "description": "On Beat instance instantiation, this property should be set to the parent's\naudioBuffer.duration.",
             "itemtype": "property",
             "name": "_audioBufferDuration",
             "type": "{number|null}",
             "access": "private",
             "tagname": "",
-            "class": "Beat",
-            "module": "MusicalConcepts"
+            "class": "Beat"
         },
         {
             "file": "addon/classes/beat.js",
-            "line": 86,
+            "line": 74,
             "description": "If specified, Determines length of time, in milliseconds, before isPlaying\nand currentTimeIsPlaying are automatically switched back to false after\nhaving been switched to true. 100ms is used by default.",
             "access": "public",
             "tagname": "",
@@ -777,12 +789,11 @@
             "name": "duration",
             "type": "{number}",
             "default": "100",
-            "class": "Beat",
-            "module": "MusicalConcepts"
+            "class": "Beat"
         },
         {
             "file": "addon/classes/beat.js",
-            "line": 98,
+            "line": 86,
             "description": "Calls it's parent's `playIn()` method directly to play the beat in\n`${offset}` seconds.\n\nisPlaying and currentTimeIsPlaying are both marked true after the provided\noffset has elapsed.",
             "access": "public",
             "tagname": "",
@@ -795,12 +806,11 @@
                     "type": "Number"
                 }
             ],
-            "class": "Beat",
-            "module": "MusicalConcepts"
+            "class": "Beat"
         },
         {
             "file": "addon/classes/beat.js",
-            "line": 120,
+            "line": 108,
             "description": "If the beat is marked `active`, calls it's parent's `playIn()` method\ndirectly to play the beat in `${offset}` seconds.\n\nIf active, isPlaying is marked true after the provided offset has elapsed.\n\ncurrentTimeIsPlaying is marked true after the provided offset has elapsed,\neven if beat is not active.",
             "access": "public",
             "tagname": "",
@@ -813,68 +823,62 @@
                     "type": "Number"
                 }
             ],
-            "class": "Beat",
-            "module": "MusicalConcepts"
+            "class": "Beat"
         },
         {
             "file": "addon/classes/beat.js",
-            "line": 146,
+            "line": 134,
             "description": "Calls it's parent's `play()` method directly to play the beat immediately.\n\nisPlaying and currentTimeIsPlaying are both immediately marked true.",
             "access": "public",
             "tagname": "",
             "itemtype": "method",
             "name": "play",
-            "class": "Beat",
-            "module": "MusicalConcepts"
+            "class": "Beat"
         },
         {
             "file": "addon/classes/beat.js",
-            "line": 160,
+            "line": 148,
             "description": "If `active`, calls it's parent's `play()` method directly to play the beat\nimmediately.\n\nIf `active`, isPlaying is immediately marked true.\n\ncurrentTimeIsPlaying is immediately marked true, even if beat is not active.",
             "access": "public",
             "tagname": "",
             "itemtype": "method",
             "name": "playIfActive",
-            "class": "Beat",
-            "module": "MusicalConcepts"
+            "class": "Beat"
         },
         {
             "file": "addon/classes/beat.js",
-            "line": 180,
+            "line": 168,
             "description": "Sets `isPlaying` to `true` and sets up a timer that sets `isPlaying` back\nto false after `duration` has elapsed.",
             "itemtype": "method",
             "name": "_markPlaying",
             "access": "private",
             "tagname": "",
-            "class": "Beat",
-            "module": "MusicalConcepts"
+            "class": "Beat"
         },
         {
             "file": "addon/classes/beat.js",
-            "line": 192,
+            "line": 180,
             "description": "Sets `currentTimeIsPlaying` to `true` and sets up a timer that sets\n`currentTimeIsPlaying` back to false after `duration` has elapsed.",
             "itemtype": "method",
             "name": "_markCurrentTimePlaying",
             "access": "private",
             "tagname": "",
-            "class": "Beat",
-            "module": "MusicalConcepts"
+            "class": "Beat"
         },
         {
             "file": "addon/classes/connection.js",
-            "line": 34,
+            "line": 22,
             "description": "The name of the connection. This is the name that can be used to\nget an AudioNode instance via the\n{{#crossLink \"Connectable/getNodeFrom:method\"}}{{/crossLink}} method, or a\nConnection instance via the\n{{#crossLink \"Connectable/getConnection\"}}{{/crossLink}} method.",
             "access": "public",
             "tagname": "",
             "itemtype": "property",
             "name": "name",
             "type": "{string}",
-            "class": "Connection",
-            "module": "AudioHelpers"
+            "class": "Connection"
         },
         {
             "file": "addon/classes/connection.js",
-            "line": 47,
+            "line": 35,
             "description": "If an AudioNode instance already exists and is accessible to the Sound\ninstance, the path to the node can be placed here. If this value is\nspecified, all options except `name` become useless. If `node` is specified,\nit will override this option and the AudioNode supplied to `node` will be\nused.",
             "example": [
                 "\n    // Uses the Audio Node instance from:\n    // soundInstance.get('audioContext.destination')\n    {\n      name: 'destination',\n      path: 'audioContext.destination'\n    }"
@@ -884,12 +888,11 @@
             "itemtype": "property",
             "name": "path",
             "type": "{string}",
-            "class": "Connection",
-            "module": "AudioHelpers"
+            "class": "Connection"
         },
         {
             "file": "addon/classes/connection.js",
-            "line": 68,
+            "line": 56,
             "description": "If `createCommand` is specified, the object at this location (relative to\nthe Sound instance) will be used as the \"source\" of the `createCommand`.",
             "example": [
                 "\n    // Creates the AudioNode by calling:\n    // this.get('audioContext')[createCommand]();\n    {\n      source: 'audioContext'\n      createCommand: createGain\n    }"
@@ -899,12 +902,11 @@
             "itemtype": "property",
             "name": "source",
             "type": "{string}",
-            "class": "Connection",
-            "module": "AudioHelpers"
+            "class": "Connection"
         },
         {
             "file": "addon/classes/connection.js",
-            "line": 86,
+            "line": 74,
             "description": "If `source` is specified, this method will be called on the object that was\nretrieved from `source`. The value returned from this method is set on the\n`node` property.",
             "example": [
                 "\n    // results in the `node` property being created like:\n    // this.get('audioContext').createGain();\n    {\n      source: 'audioContext'\n      createCommand: 'createGain'\n    }"
@@ -914,12 +916,11 @@
             "itemtype": "property",
             "name": "createCommand",
             "type": "{string}",
-            "class": "Connection",
-            "module": "AudioHelpers"
+            "class": "Connection"
         },
         {
             "file": "addon/classes/connection.js",
-            "line": 105,
+            "line": 93,
             "description": "An array of POJOs that specify properties that need to be set on a node\nwhen any of the {{#crossLink \"Playable/play:method\"}}{{/crossLink}} methods\nare called. For instance, an\n{{#crossLink \"AudioBufferSourceNode\"}}{{/crossLink}} must be created at\nplay time, because they can only be played once and then they are\nimmediately thrown away.\n\nValid keys are:\n\n`attrNameOnNode` {string} Determines which property on the node should be\nset to the value. This can be a nested accessor (ie. `'gain.value'`).\n\n`relativePath` {string} Determines where on `this` (the Sound instance) to\nget the value. This can be a nested accessor (ie. `'gainNode.gain.value'`).\n\n`value` {mixed} The direct value to set. If used along with `relativePath`,\nthis will act as a default value and the value at `relativePath` will take\nprecedence.",
             "example": [
                 "\n    // Causes gainNode.gain.value = soundInstance.get('gainValue') || 1;\n    // to be called at play-time\n\n    {\n      name: 'gainNode',\n      onPlaySetAttrsOnNode: [\n        {\n          attrNameOnNode: 'gain.value',\n          relativePath: 'gainValue',\n          value: 1\n        }\n      ]\n    }"
@@ -930,12 +931,11 @@
             "name": "onPlaySetAttrsOnNode",
             "type": "{Ember.MutableArray}",
             "default": "Ember.A() via _initArrays",
-            "class": "Connection",
-            "module": "AudioHelpers"
+            "class": "Connection"
         },
         {
             "file": "addon/classes/connection.js",
-            "line": 147,
+            "line": 135,
             "description": "Items in this array are set at play-time on the `node` via an exponential\nramp that ends at the specified time.\n\nA convenience setter method called\n{{#crossLink \"Connection/onPlaySet:method\"}}{{/crossLink}} exists for this\narray and should be used unless it does not allow enough freedom for your\nuse-case.",
             "example": [
                 "\n    // at play time: connection.node.gain.exponentialRampToValueAtTime(0.1, 1)\n    {\n      key: 'gain',\n      value: 0.1,\n      endTime: 1\n    }\n    // the same thing can be accomplished like:\n    connection.onPlaySet('gain').to(0.1).endingAt(1)"
@@ -946,12 +946,11 @@
             "name": "exponentialRampToValuesAtTime",
             "type": "{Ember.MutableArray}",
             "default": "Ember.A() via _initArrays",
-            "class": "Connection",
-            "module": "AudioHelpers"
+            "class": "Connection"
         },
         {
             "file": "addon/classes/connection.js",
-            "line": 173,
+            "line": 161,
             "description": "Items in this array are set at play-time on the `node` via a linear ramp\nthat ends at the specified time.\n\nA convenience setter method called\n{{#crossLink \"Connection/onPlaySet:method\"}}{{/crossLink}} exists for this\narray and should be used unless it does not allow enough freedom for your\nuse-case.",
             "example": [
                 "\n    // at play time: connection.node.gain.linearRampToValueAtTime(0.1, 1)\n    {\n      key: 'gain',\n      value: 0.1,\n      endTime: 1\n    }\n    // the same thing can be accomplished like:\n    connection.onPlaySet('gain').to(0.1).endingAt(1, 'linear')"
@@ -962,12 +961,11 @@
             "name": "linearRampToValuesAtTime",
             "type": "{Ember.MutableArray}",
             "default": "Ember.A() via _initArrays",
-            "class": "Connection",
-            "module": "AudioHelpers"
+            "class": "Connection"
         },
         {
             "file": "addon/classes/connection.js",
-            "line": 199,
+            "line": 187,
             "description": "Items in this array are set at play-time on the `node` via an exponential\nramp that ends at the specified time.\n\nA convenience setter method called\n{{#crossLink \"Connection/onPlaySet:method\"}}{{/crossLink}} exists for this\narray and should be used unless it does not allow enough freedom for your\nuse-case.",
             "example": [
                 "\n    // at play time: connection.node.gain.setValueAtTime(0.1, 1)\n    {\n      key: 'gain',\n      value: 0.1,\n      startTime: 1\n    }\n    // the same thing can be accomplished like:\n    connection.onPlaySet('gain').to(0.1).at(1)"
@@ -978,12 +976,11 @@
             "name": "setValuesAtTime",
             "type": "{Ember.MutableArray}",
             "default": "Ember.A() via _initArrays",
-            "class": "Connection",
-            "module": "AudioHelpers"
+            "class": "Connection"
         },
         {
             "file": "addon/classes/connection.js",
-            "line": 225,
+            "line": 213,
             "description": "Items in this array are set immediately at play-time on the `node`.\n\nA convenience setter method called\n{{#crossLink \"Connection/onPlaySet:method\"}}{{/crossLink}} exists for this\narray and should be used unless it does not allow enough freedom for your\nuse-case.",
             "example": [
                 "\n    // at play time: connection.node.gain.setValueAtTime(0.1, audioContext.currentTime)\n    {\n      key: 'gain',\n      value: 0.1\n    }\n    // the same thing can be accomplished like:\n    connection.onPlaySet('gain').to(0.1)"
@@ -994,24 +991,22 @@
             "name": "startingValues",
             "type": "{Ember.MutableArray}",
             "default": "Ember.A() via _initArrays",
-            "class": "Connection",
-            "module": "AudioHelpers"
+            "class": "Connection"
         },
         {
             "file": "addon/classes/connection.js",
-            "line": 249,
+            "line": 237,
             "description": "This is the main attraction here in connection-land. All the other\nproperties in the Connection class exist to create or mutate this property.\nHouses an AudioNode instance that will be used by an instance of the Sound\nclass.\n\nIf this property is set directly, all of the other properties on this class\n(except `name`) are rendered useless.",
             "access": "public",
             "tagname": "",
             "itemtype": "property",
             "name": "node",
             "type": "{AudioNode}",
-            "class": "Connection",
-            "module": "AudioHelpers"
+            "class": "Connection"
         },
         {
             "file": "addon/classes/connection.js",
-            "line": 264,
+            "line": 252,
             "description": "If this is true, the AudioNode will be created every time the consuming\nSound instance is played.",
             "access": "public",
             "tagname": "",
@@ -1019,12 +1014,11 @@
             "name": "createdOnPlay",
             "type": "{boolean}",
             "default": "false",
-            "class": "Connection",
-            "module": "AudioHelpers"
+            "class": "Connection"
         },
         {
             "file": "addon/classes/connection.js",
-            "line": 275,
+            "line": 263,
             "description": "Allows an AudioNode's values to be set at a specific time\nrelative to the moment that it is played, every time it is played.\n\nEspecially useful for creating/shaping an \"envelope\" (think \"ADSR\").",
             "example": [
                 "\n    // results in an oscillator that starts at 150Hz and quickly drops\n    // down to 0.01Hz each time it's played\n    const kick = audio.createOscillator({ name: 'kick' });\n    const osc = kick.getConnection('audioSource');\n\n    osc.onPlaySet('frequency').to(150).at(0);\n    osc.onPlaySet('frequency').to(0.01).at(0.1);"
@@ -1036,12 +1030,11 @@
             "todo": [
                 "document 'exponential' and 'linear' options"
             ],
-            "class": "Connection",
-            "module": "AudioHelpers"
+            "class": "Connection"
         },
         {
             "file": "addon/classes/connection.js",
-            "line": 328,
+            "line": 316,
             "description": "Convenience method that uses\n{{#crossLink \"Connection/onPlaySet:method\"}}{{/crossLink}} twice to set an\ninitial value, and a ramped value in succession.\n\nEspecially useful for creating/shaping an \"envelope\" (think \"ADSR\").",
             "example": [
                 "\n    // results in an oscillator that starts at 150Hz and quickly drops\n    // down to 0.01Hz each time it's played\n    const kick = audio.createOscillator({ name: 'kick' });\n    const osc = kick.getConnection('audioSource');\n\n    osc.onPlayRamp('frequency').from(150).to(0.01).in(0.1);"
@@ -1050,35 +1043,32 @@
             "tagname": "",
             "itemtype": "method",
             "name": "onPlaySet",
-            "class": "Connection",
-            "module": "AudioHelpers"
+            "class": "Connection"
         },
         {
             "file": "addon/classes/connection.js",
-            "line": 365,
+            "line": 353,
             "description": "If any of the array types are null on init, set them to an\nEmber.MutableArray",
             "access": "private",
             "tagname": "",
             "itemtype": "method",
             "name": "_initArrays",
-            "class": "Connection",
-            "module": "AudioHelpers"
+            "class": "Connection"
         },
         {
             "file": "addon/classes/font.js",
-            "line": 26,
+            "line": 14,
             "description": "Acts as a register for all the notes in the font. If null on instantiation,\nset to `A()` via `_initNotes`.",
             "access": "public",
             "tagname": "",
             "itemtype": "property",
             "name": "notes",
             "type": "{Ember.MutableArray}",
-            "class": "Font",
-            "module": "Audio"
+            "class": "Font"
         },
         {
             "file": "addon/classes/font.js",
-            "line": 36,
+            "line": 24,
             "description": "Plays a note from `notes`, given it's `identifier`.",
             "access": "public",
             "tagname": "",
@@ -1091,12 +1081,11 @@
                     "type": "String"
                 }
             ],
-            "class": "Font",
-            "module": "Audio"
+            "class": "Font"
         },
         {
             "file": "addon/classes/font.js",
-            "line": 49,
+            "line": 37,
             "description": "Gets a note from `notes`, given it's identifier.",
             "access": "public",
             "tagname": "",
@@ -1113,23 +1102,21 @@
                 "description": "The specified Note instance.",
                 "type": "Note"
             },
-            "class": "Font",
-            "module": "Audio"
+            "class": "Font"
         },
         {
             "file": "addon/classes/font.js",
-            "line": 64,
+            "line": 52,
             "description": "Sets `notes` to `A()` if null on instantiation.",
             "access": "private",
             "tagname": "",
             "itemtype": "method",
             "name": "_initNotes",
-            "class": "Font",
-            "module": "Audio"
+            "class": "Font"
         },
         {
             "file": "addon/classes/layered-sound.js",
-            "line": 26,
+            "line": 14,
             "description": "Acts as a register for different types of sounds. Anything that uses\n{{#crossLink \"Playable\"}}{{/crossLink}} can be added to this register.\nIf not set on instantiation, set to `A()` via `_initSounds`.",
             "access": "public",
             "tagname": "",
@@ -1137,22 +1124,22 @@
             "name": "sounds",
             "type": "{array|Sound|Oscillator}",
             "class": "LayeredSound",
-            "module": "Audio"
+            "module": "AudioHelpers"
         },
         {
             "file": "addon/classes/layered-sound.js",
-            "line": 37,
+            "line": 25,
             "description": "Maps through objects in `sounds` and calls `play` on each",
             "access": "public",
             "tagname": "",
             "itemtype": "method",
             "name": "play",
             "class": "LayeredSound",
-            "module": "Audio"
+            "module": "AudioHelpers"
         },
         {
             "file": "addon/classes/layered-sound.js",
-            "line": 47,
+            "line": 35,
             "description": "Maps through objects in `sounds` and calls `playAt` on each, passing\nthrough the `time` param to each sound.",
             "access": "public",
             "tagname": "",
@@ -1166,11 +1153,11 @@
                 }
             ],
             "class": "LayeredSound",
-            "module": "Audio"
+            "module": "AudioHelpers"
         },
         {
             "file": "addon/classes/layered-sound.js",
-            "line": 60,
+            "line": 48,
             "description": "Maps through objects in `sounds` and calls `playIn` on each, passing\nthrough the `seconds` param to each sound.",
             "access": "public",
             "tagname": "",
@@ -1184,11 +1171,11 @@
                 }
             ],
             "class": "LayeredSound",
-            "module": "Audio"
+            "module": "AudioHelpers"
         },
         {
             "file": "addon/classes/layered-sound.js",
-            "line": 73,
+            "line": 61,
             "description": "Maps through objects in `sounds` and calls `playFor` on each, passing\nthrough the `seconds` param to each sound.",
             "access": "public",
             "tagname": "",
@@ -1202,11 +1189,11 @@
                 }
             ],
             "class": "LayeredSound",
-            "module": "Audio"
+            "module": "AudioHelpers"
         },
         {
             "file": "addon/classes/layered-sound.js",
-            "line": 86,
+            "line": 74,
             "description": "Maps through objects in `sounds` and calls `playInAndStopAfter` on each,\npassing through the `playIn` and `stopAfter` params to each sound.",
             "access": "public",
             "tagname": "",
@@ -1225,22 +1212,22 @@
                 }
             ],
             "class": "LayeredSound",
-            "module": "Audio"
+            "module": "AudioHelpers"
         },
         {
             "file": "addon/classes/layered-sound.js",
-            "line": 103,
+            "line": 91,
             "description": "If `sounds` is null on instantiation, sets it to `A()`",
             "access": "private",
             "tagname": "",
             "itemtype": "method",
             "name": "_initSounds",
             "class": "LayeredSound",
-            "module": "Audio"
+            "module": "AudioHelpers"
         },
         {
             "file": "addon/classes/oscillator.js",
-            "line": 51,
+            "line": 39,
             "description": "Determines the type of wave output by the OscillatorNode instance.\nCorresponds directly to `type` from\n{{#crossLink \"OscillatorNode\"}}{{/crossLink}}",
             "access": "public",
             "tagname": "",
@@ -1249,11 +1236,11 @@
             "type": "{string}",
             "default": "'sine'",
             "class": "Oscillator",
-            "module": "Audio"
+            "module": "AudioHelpers"
         },
         {
             "file": "addon/classes/oscillator.js",
-            "line": 63,
+            "line": 51,
             "description": "Determines the frequency of the wave output by the OscillatorNode instance.\nCorresponds directly to `frequency.value` from\n{{#crossLink \"OscillatorNode\"}}{{/crossLink}}",
             "access": "public",
             "tagname": "",
@@ -1261,11 +1248,11 @@
             "name": "frequency",
             "type": "{number}",
             "class": "Oscillator",
-            "module": "Audio"
+            "module": "AudioHelpers"
         },
         {
             "file": "addon/classes/oscillator.js",
-            "line": 74,
+            "line": 62,
             "description": "Determines the `gain.value` of the GainNode instance in the `gain`\nconnection instance. Corresponds directly to `gain.value` from\n{{#crossLink \"GainNode\"}}{{/crossLink}}",
             "access": "public",
             "tagname": "",
@@ -1273,11 +1260,11 @@
             "name": "gain",
             "type": "{number}",
             "class": "Oscillator",
-            "module": "Audio"
+            "module": "AudioHelpers"
         },
         {
             "file": "addon/classes/oscillator.js",
-            "line": 85,
+            "line": 73,
             "description": "Lists available filter types.",
             "access": "private",
             "tagname": "",
@@ -1285,22 +1272,82 @@
             "name": "_filters",
             "type": "{array|string}",
             "class": "Oscillator",
-            "module": "Audio"
+            "module": "AudioHelpers"
         },
         {
             "file": "addon/classes/oscillator.js",
-            "line": 103,
+            "line": 91,
             "description": "Initializes default connections on Oscillator instantiation. Runs `on('init')`.",
             "access": "protected",
             "tagname": "",
             "itemtype": "method",
             "name": "_initConnections",
             "class": "Oscillator",
-            "module": "Audio"
+            "module": "AudioHelpers"
+        },
+        {
+            "file": "addon/classes/oscillator.js",
+            "line": 122,
+            "description": "Creates a Connection instance backed with an `Oscillator` node.",
+            "access": "private",
+            "tagname": "",
+            "itemtype": "method",
+            "name": "_createBufferSource",
+            "return": {
+                "description": "A connection backed with an `Oscillator` node.",
+                "type": "Connection"
+            },
+            "class": "Oscillator",
+            "module": "AudioHelpers"
+        },
+        {
+            "file": "addon/classes/oscillator.js",
+            "line": 149,
+            "description": "Creates a Connection instance backed with a `Gain` node.",
+            "access": "private",
+            "tagname": "",
+            "itemtype": "method",
+            "name": "_createGainNode",
+            "return": {
+                "description": "A connection backed with a `Gain` node.",
+                "type": "Connection"
+            },
+            "class": "Oscillator",
+            "module": "AudioHelpers"
         },
         {
             "file": "addon/classes/oscillator.js",
             "line": 171,
+            "description": "Creates a Connection instance backed with a `Panner` node.",
+            "access": "private",
+            "tagname": "",
+            "itemtype": "method",
+            "name": "_createPannerNode",
+            "return": {
+                "description": "A connection backed with a `Panner` node.",
+                "type": "Connection"
+            },
+            "class": "Oscillator",
+            "module": "AudioHelpers"
+        },
+        {
+            "file": "addon/classes/oscillator.js",
+            "line": 187,
+            "description": "Creates a Connection instance backed with a `Destination` node.",
+            "access": "private",
+            "tagname": "",
+            "itemtype": "method",
+            "name": "_createDestinationNode",
+            "return": {
+                "description": "A connection backed with a `Destination` node.",
+                "type": "Connection"
+            },
+            "class": "Oscillator",
+            "module": "AudioHelpers"
+        },
+        {
+            "file": "addon/classes/oscillator.js",
+            "line": 202,
             "description": "Creates a Connection instance with a filter of the specified type.",
             "access": "private",
             "tagname": "",
@@ -1318,11 +1365,11 @@
                 "type": "Connection"
             },
             "class": "Oscillator",
-            "module": "Audio"
+            "module": "AudioHelpers"
         },
         {
             "file": "addon/classes/oscillator.js",
-            "line": 208,
+            "line": 239,
             "description": "Settings object for the lowpass filter. The lowpass filter is disabled\nif this is not provided. Accepts `frequency` and `q`.\nhttps://developer.mozilla.org/en-US/docs/Web/API/BiquadFilterNode",
             "access": "public",
             "tagname": "",
@@ -1330,11 +1377,11 @@
             "name": "lowpass",
             "type": "{object}",
             "class": "Oscillator",
-            "module": "Audio"
+            "module": "AudioHelpers"
         },
         {
             "file": "addon/classes/oscillator.js",
-            "line": 219,
+            "line": 250,
             "description": "Settings object for the highpass filter. The highpass filter is disabled\nif this is not provided. Accepts `frequency` and `q`.\nhttps://developer.mozilla.org/en-US/docs/Web/API/BiquadFilterNode",
             "access": "public",
             "tagname": "",
@@ -1342,11 +1389,11 @@
             "name": "highpass",
             "type": "{object}",
             "class": "Oscillator",
-            "module": "Audio"
+            "module": "AudioHelpers"
         },
         {
             "file": "addon/classes/oscillator.js",
-            "line": 230,
+            "line": 261,
             "description": "Settings object for the bandpass filter. The bandpass filter is disabled\nif this is not provided. Accepts `frequency` and `q`.\nhttps://developer.mozilla.org/en-US/docs/Web/API/BiquadFilterNode",
             "access": "public",
             "tagname": "",
@@ -1354,11 +1401,11 @@
             "name": "bandpass",
             "type": "{object}",
             "class": "Oscillator",
-            "module": "Audio"
+            "module": "AudioHelpers"
         },
         {
             "file": "addon/classes/oscillator.js",
-            "line": 241,
+            "line": 272,
             "description": "Settings object for the lowshelf filter. The lowshelf filter is disabled\nif this is not provided. Accepts `frequency` and `gain`.\nhttps://developer.mozilla.org/en-US/docs/Web/API/BiquadFilterNode",
             "access": "public",
             "tagname": "",
@@ -1366,11 +1413,11 @@
             "name": "lowshelf",
             "type": "{object}",
             "class": "Oscillator",
-            "module": "Audio"
+            "module": "AudioHelpers"
         },
         {
             "file": "addon/classes/oscillator.js",
-            "line": 252,
+            "line": 283,
             "description": "Settings object for the highshelf filter. The highshelf filter is disabled\nif this is not provided. Accepts `frequency` and `gain`.\nhttps://developer.mozilla.org/en-US/docs/Web/API/BiquadFilterNode",
             "access": "public",
             "tagname": "",
@@ -1378,11 +1425,11 @@
             "name": "highshelf",
             "type": "{object}",
             "class": "Oscillator",
-            "module": "Audio"
+            "module": "AudioHelpers"
         },
         {
             "file": "addon/classes/oscillator.js",
-            "line": 263,
+            "line": 294,
             "description": "Settings object for the peaking filter. The peaking filter is disabled\nif this is not provided. Accepts `frequency`, `q`, and `gain`.\nhttps://developer.mozilla.org/en-US/docs/Web/API/BiquadFilterNode",
             "access": "public",
             "tagname": "",
@@ -1390,11 +1437,11 @@
             "name": "peaking",
             "type": "{object}",
             "class": "Oscillator",
-            "module": "Audio"
+            "module": "AudioHelpers"
         },
         {
             "file": "addon/classes/oscillator.js",
-            "line": 274,
+            "line": 305,
             "description": "Settings object for the notch filter. The notch filter is disabled\nif this is not provided. Accepts `frequency` and `q`.\nhttps://developer.mozilla.org/en-US/docs/Web/API/BiquadFilterNode",
             "access": "public",
             "tagname": "",
@@ -1402,11 +1449,11 @@
             "name": "notch",
             "type": "{object}",
             "class": "Oscillator",
-            "module": "Audio"
+            "module": "AudioHelpers"
         },
         {
             "file": "addon/classes/oscillator.js",
-            "line": 285,
+            "line": 316,
             "description": "Settings object for the allpass filter. The allpass filter is disabled\nif this is not provided. Accepts `frequency`, and `q`.\nhttps://developer.mozilla.org/en-US/docs/Web/API/BiquadFilterNode",
             "access": "public",
             "tagname": "",
@@ -1414,11 +1461,11 @@
             "name": "allpass",
             "type": "{object}",
             "class": "Oscillator",
-            "module": "Audio"
+            "module": "AudioHelpers"
         },
         {
             "file": "addon/classes/sampler.js",
-            "line": 30,
+            "line": 18,
             "description": "Determines the gain applied to each sample.",
             "access": "public",
             "tagname": "",
@@ -1427,11 +1474,11 @@
             "type": "{number}",
             "default": "1",
             "class": "Sampler",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/sampler.js",
-            "line": 40,
+            "line": 28,
             "description": "Determines the stereo pan position of each sample.",
             "access": "public",
             "tagname": "",
@@ -1440,11 +1487,11 @@
             "type": "{number}",
             "default": "0",
             "class": "Sampler",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/sampler.js",
-            "line": 50,
+            "line": 38,
             "description": "Temporary storage for the iterable that comes from the sounds Set.\nThis iterable is meant to be replaced with a new copy every time it reaches\nit's end, resulting in an infinite stream of Sound instances.",
             "access": "private",
             "tagname": "",
@@ -1452,11 +1499,11 @@
             "name": "_soundIterator",
             "type": "{Iterator}",
             "class": "Sampler",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/sampler.js",
-            "line": 62,
+            "line": 50,
             "description": "Acts as a register for loaded audio sources. Audio sources can be anything\nthat uses {{#crossLink \"Playable\"}}{{/crossLink}}. If not set on\ninstantiation, automatically set to `new Set()` via `_initSounds`.",
             "access": "public",
             "tagname": "",
@@ -1464,22 +1511,22 @@
             "name": "sounds",
             "type": "{set}",
             "class": "Sampler",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/sampler.js",
-            "line": 73,
+            "line": 61,
             "description": "Gets the next audio source and plays it immediately.",
             "access": "public",
             "tagname": "",
             "itemtype": "method",
             "name": "play",
             "class": "Sampler",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/sampler.js",
-            "line": 83,
+            "line": 71,
             "description": "Gets the next Sound and plays it after the specified offset has elapsed.",
             "access": "public",
             "tagname": "",
@@ -1493,11 +1540,11 @@
                 }
             ],
             "class": "Sampler",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/sampler.js",
-            "line": 96,
+            "line": 84,
             "description": "Gets the next Sound and plays it at the specified moment in time. A\n\"moment in time\" is measured in seconds from the moment that the\n{{#crossLink \"AudioContext\"}}{{/crossLink}} was instantiated.",
             "params": [
                 {
@@ -1511,11 +1558,11 @@
             "itemtype": "method",
             "name": "playAt",
             "class": "Sampler",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/sampler.js",
-            "line": 112,
+            "line": 100,
             "description": "Gets _soundIterator and returns it's next value. If _soundIterator has\nreached it's end, replaces _soundIterator with a fresh copy from sounds\nand returns the first value from that.",
             "access": "private",
             "tagname": "",
@@ -1526,11 +1573,11 @@
                 "type": "Sound"
             },
             "class": "Sampler",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/sampler.js",
-            "line": 141,
+            "line": 129,
             "description": "Applies the `gain` and `pan` properties from the Sampler instance to a\nSound instance and returns the Sound instance.",
             "access": "private",
             "tagname": "",
@@ -1541,22 +1588,22 @@
                 "type": "Sound"
             },
             "class": "Sampler",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/sampler.js",
-            "line": 156,
+            "line": 144,
             "description": "Sets `sounds` to `new Set()` if null on instantiation.",
             "access": "private",
             "tagname": "",
             "itemtype": "method",
             "name": "_initSounds",
             "class": "Sampler",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/sound.js",
-            "line": 35,
+            "line": 22,
             "description": "When using the {{#crossLink \"Audio-Service\"}}{{/crossLink}}, The name that\nthis Sound instance is registered as on it's parent register.",
             "access": "public",
             "tagname": "",
@@ -1564,11 +1611,11 @@
             "name": "name",
             "type": "{string}",
             "class": "Sound",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/sound.js",
-            "line": 45,
+            "line": 32,
             "description": "The AudioBuffer instance that provides audio data to the bufferSource connection.",
             "access": "public",
             "tagname": "",
@@ -1576,11 +1623,11 @@
             "name": "audioBuffer",
             "type": "{AudioBuffer}",
             "class": "Sound",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/sound.js",
-            "line": 54,
+            "line": 41,
             "description": "The parent\n[AudioContext](https://developer.mozilla.org/en-US/docs/Web/API/AudioContext)\ninstance that all audio events are occurring within. It is useful for\ngetting currentTime, as well as creating new\n[AudioNodes](https://developer.mozilla.org/en-US/docs/Web/API/AudioNode).\n\nThis is the object that facilitates and ties together all aspects of the\nWeb Audio API.",
             "access": "public",
             "tagname": "",
@@ -1588,11 +1635,11 @@
             "name": "audioContext",
             "type": "{AudioContext}",
             "class": "Sound",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/sound.js",
-            "line": 70,
+            "line": 57,
             "description": "When a Sound instance plays, this is set to the `audioContext.currentTime`.\nIt will always reflect the start time of the most recent\n{{#crossLink \"Sound/_play:method\"}}{{/crossLink}}.",
             "itemtype": "property",
             "name": "_startedPlayingAt",
@@ -1600,11 +1647,11 @@
             "access": "private",
             "tagname": "",
             "class": "Sound",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/sound.js",
-            "line": 81,
+            "line": 68,
             "description": "When a Sound instance is played, this value is passed to the\n{{#crossLink \"AudioBufferSourceNode/start:method\"}}AudioBufferSourceNode.start(){{/crossLink}}\n`offset` param. Determines `where` (in seconds) the play will start, along\nthe duration of the audio source.",
             "access": "public",
             "tagname": "",
@@ -1612,11 +1659,11 @@
             "name": "startOffset",
             "type": "{number}",
             "class": "Sound",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/sound.js",
-            "line": 93,
+            "line": 80,
             "description": "Computed property. Value is an object containing the duration of the\naudioBuffer in three formats. The three formats\nare `raw`, `string`, and `pojo`.\n\nDuration of 6 minutes would be output as:\n\n    {\n      raw: 360, // seconds\n      string: '06:00',\n      pojo: {\n        minutes: 6,\n        seconds: 0\n      }\n    }",
             "access": "public",
             "tagname": "",
@@ -1624,11 +1671,11 @@
             "name": "duration",
             "type": "{object}",
             "class": "Sound",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/sound.js",
-            "line": 125,
+            "line": 112,
             "description": "Computed property. Value is the amount of gain currently applied to the\n`gain` connection from the `connections` array, formatted as a percentage.",
             "access": "public",
             "tagname": "",
@@ -1636,11 +1683,11 @@
             "name": "percentGain",
             "type": "{number}",
             "class": "Sound",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/sound.js",
-            "line": 137,
+            "line": 124,
             "description": "Gets the `panner` connection and changes it's pan value to the value passed in.",
             "params": [
                 {
@@ -1654,11 +1701,11 @@
             "itemtype": "method",
             "name": "changePanTo",
             "class": "Sound",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/sound.js",
-            "line": 150,
+            "line": 137,
             "description": "Gets the `gain` connection and changes it's gain value to the value passed in.\nreturns a pojo with the `from` method that `value` is curried to, allowing\none to specify which type of value is being provided.",
             "example": [
                 "\n    // these all result in gainNode.gain.value === 0.9\n    soundInstance.changeGainTo(0.9).from('ratio');\n    soundInstance.changeGainTo(0.1).from('inverseRatio')\n    soundInstance.changeGainTo(90).from('percent');"
@@ -1679,11 +1726,11 @@
                 "type": "Object"
             },
             "class": "Sound",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/sound.js",
-            "line": 193,
+            "line": 180,
             "description": "Gets the bufferSource and stops the audio,\nchanges it's play position, and restarts the audio.\n\nreturns a pojo with the `from` method that `value` is curried to, allowing\none to specify which type of value is being provided.",
             "example": [
                 "\n    // for a Sound instance with a duration of 100 seconds, these will all\n    // move the play position to 90 seconds.\n    soundInstance.seek(0.9).from('ratio');\n    soundInstance.seek(0.1).from('inverseRatio')\n    soundInstance.seek(90).from('percent');\n    soundInstance.seek(90).from('seconds');"
@@ -1704,11 +1751,11 @@
                 "type": "Object"
             },
             "class": "Sound",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/track.js",
-            "line": 29,
+            "line": 17,
             "description": "Computed property. Value is an object containing the current play position\nof the audioBuffer in three formats. The three\nformats are `raw`, `string`, and `pojo`.\n\nPlay position of 6 minutes would be output as:\n\n    {\n      raw: 360, // seconds\n      string: '06:00',\n      pojo: {\n        minutes: 6,\n        seconds: 0\n      }\n    }",
             "access": "public",
             "tagname": "",
@@ -1716,11 +1763,11 @@
             "name": "position",
             "type": "{object}",
             "class": "Track",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/track.js",
-            "line": 61,
+            "line": 49,
             "description": "Computed property. Value is the current play position of the\naudioBuffer, formatted as a percentage.",
             "access": "public",
             "tagname": "",
@@ -1728,55 +1775,55 @@
             "name": "percentPlayed",
             "type": "{number}",
             "class": "Track",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/track.js",
-            "line": 74,
+            "line": 62,
             "description": "Plays the audio source immediately.",
             "access": "public",
             "tagname": "",
             "itemtype": "method",
             "name": "play",
             "class": "Track",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/track.js",
-            "line": 86,
+            "line": 74,
             "description": "Pauses the audio source by stopping without\nsetting startOffset back to 0.",
             "access": "public",
             "tagname": "",
             "itemtype": "method",
             "name": "pause",
             "class": "Track",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/track.js",
-            "line": 103,
+            "line": 91,
             "description": "Stops the audio source and sets\nstartOffset to 0.",
             "access": "public",
             "tagname": "",
             "itemtype": "method",
             "name": "stop",
             "class": "Track",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/classes/track.js",
-            "line": 119,
+            "line": 107,
             "description": "Sets up a `requestAnimationFrame` based loop that updates the\nstartOffset as `audioContext.currentTime` grows.\nLoop ends when `isPlaying` is false.",
             "itemtype": "method",
             "name": "_trackPlayPosition",
             "access": "private",
             "tagname": "",
             "class": "Track",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/mixins/connectable.js",
-            "line": 31,
+            "line": 65,
             "description": "An array of Connection instances. Determines which AudioNode instances are\nconnected to one-another and the order in which they are connected. Starts\nas `null` but set to an array on `init` via the\n{{#crossLink \"Connectable/_initConnections:method\"}}{{/crossLink}} method.",
             "access": "public",
             "tagname": "",
@@ -1784,11 +1831,11 @@
             "name": "connections",
             "type": "{Ember.MutableArray}",
             "class": "Connectable",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/mixins/connectable.js",
-            "line": 43,
+            "line": 98,
             "description": "returns a connection's AudioNode from the connections array by the\nconnection's `name`.",
             "access": "public",
             "tagname": "",
@@ -1806,11 +1853,11 @@
                 "type": "AudioNode"
             },
             "class": "Connectable",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/mixins/connectable.js",
-            "line": 62,
+            "line": 117,
             "description": "returns a connection from the connections array by it's name",
             "access": "public",
             "tagname": "",
@@ -1828,11 +1875,11 @@
                 "type": "Connection"
             },
             "class": "Connectable",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/mixins/connectable.js",
-            "line": 76,
+            "line": 131,
             "description": "Find's a connection in the connections array by it's `name` and removes it.",
             "params": [
                 {
@@ -1846,11 +1893,11 @@
             "itemtype": "method",
             "name": "removeConnection",
             "class": "Connectable",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/mixins/connectable.js",
-            "line": 88,
+            "line": 143,
             "description": "Updates an AudioNode's property in real time by setting the property on the\nconnectable object (which affects the next play) and also sets it on it's\ncorresponding `connection.node` (which affects the audio in real time).\n\nIf a connection is pulling a property from a connectable object via\n`onPlaySetAttrsOnNode[index].relativePath`, this method will update that\nproperty directly on the Connection's `node` as well as on the connectable\nobject.\n\nImportant to note that this only works for properties that are set directly\non a connectable object and then proxied/set on a node via\n`onPlaySetAttrsOnNode`.",
             "example": [
                 "\n    // With `set`\n    const osc = audioService.createOscillator({ frequency: 440 });\n    osc.play(); // playing at 440Hz\n    osc.set('frequency', 1000); // still playing at 440Hz\n    osc.stop();\n    osc.play(); // now playing at 1000Hz",
@@ -1873,48 +1920,51 @@
                 }
             ],
             "class": "Connectable",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/mixins/connectable.js",
-            "line": 139,
+            "line": 192,
             "description": "Initializes default connections on Sound instantiation. Runs `on('init')`.",
             "access": "protected",
             "tagname": "",
             "itemtype": "method",
             "name": "_initConnections",
             "class": "Connectable",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/mixins/connectable.js",
-            "line": 186,
+            "line": 232,
             "description": "Observes the connections array and runs wireConnections each time it\nchanges.",
             "access": "private",
             "tagname": "",
             "itemtype": "method",
             "name": "_watchConnectionChanges",
             "class": "Connectable",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/mixins/connectable.js",
-            "line": 197,
-            "description": "Gets the array of Connection instances from the connections array and\nreturns the same array, having created any AudioNode instances that needed\nto be created, and having connected the AudioNode instances to one another\nin the order in which they were present in the connections array.",
+            "line": 243,
+            "description": "Creates and connects the route. A new play gets fresh one-shot nodes.\nA graph edit keeps the playing or scheduled source and its automation.",
             "access": "protected",
             "tagname": "",
             "itemtype": "method",
             "name": "wireConnections",
-            "return": {
-                "description": "Array of Connection instances collected from the\nconnections array, created, connected, and ready to play.",
-                "type": "Array|Connection"
-            },
+            "params": [
+                {
+                    "name": "forPlayback",
+                    "description": "Prepare a new playback. Defaults to true.",
+                    "type": "Boolean"
+                }
+            ],
             "class": "Connectable",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/mixins/connectable.js",
-            "line": 218,
+            "line": 300,
             "description": "Creates an AudioNode instance for a Connection instance and sets it on it's\n`node` property. Unless the Connection instance's `createdOnPlay` property\nis true, does nothing if the AudioNode instance has already been created.\n\nAlso sets any properties from a connection's `onPlaySetAttrsOnNode` array\non the node.",
             "access": "private",
             "tagname": "",
@@ -1932,11 +1982,11 @@
                 "type": "Connection"
             },
             "class": "Connectable",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/mixins/connectable.js",
-            "line": 253,
+            "line": 334,
             "description": "Gets a Connection instance's `onPlaySetAttrsOnNode` and sets them on it's\nnode.",
             "access": "private",
             "tagname": "",
@@ -1954,43 +2004,11 @@
                 "type": "Connection"
             },
             "class": "Connectable",
-            "module": "Audio"
-        },
-        {
-            "file": "addon/mixins/connectable.js",
-            "line": 300,
-            "description": "Meant to be passed to a Array.prototype.map function. Connects a Connection\ninstance's node to the next Connection instance's node.",
-            "access": "private",
-            "tagname": "",
-            "itemtype": "method",
-            "name": "_wireConnection",
-            "params": [
-                {
-                    "name": "connection",
-                    "description": "The current Connection instance in the\niteration.",
-                    "type": "Connection"
-                },
-                {
-                    "name": "idx",
-                    "description": "The index of the current iteration.",
-                    "type": "Number"
-                },
-                {
-                    "name": "connections",
-                    "description": "The original array of connections.",
-                    "type": "Array|Connection"
-                }
-            ],
-            "return": {
-                "description": "The input Connection instance after having it's node\nconnected to the next Connection instance's node.",
-                "type": "Connection"
-            },
-            "class": "Connectable",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/mixins/musical-identity.js",
-            "line": 35,
+            "line": 23,
             "description": "For note `Ab5`, this would be `A`.",
             "access": "public",
             "tagname": "",
@@ -2002,7 +2020,7 @@
         },
         {
             "file": "addon/mixins/musical-identity.js",
-            "line": 44,
+            "line": 32,
             "description": "For note `Ab5`, this would be `b`.",
             "access": "public",
             "tagname": "",
@@ -2014,7 +2032,7 @@
         },
         {
             "file": "addon/mixins/musical-identity.js",
-            "line": 53,
+            "line": 41,
             "description": "For note `Ab5`, this would be `5`.",
             "access": "public",
             "tagname": "",
@@ -2026,7 +2044,7 @@
         },
         {
             "file": "addon/mixins/musical-identity.js",
-            "line": 62,
+            "line": 50,
             "description": "Computed property. Value is `${letter}` or `${letter}${accidental}` if\naccidental exists.",
             "access": "public",
             "tagname": "",
@@ -2038,7 +2056,7 @@
         },
         {
             "file": "addon/mixins/musical-identity.js",
-            "line": 81,
+            "line": 69,
             "description": "Computed property. The frequency of the note in hertz. Calculated by\ncomparing western musical standards (a standard piano) and the note\nidentifier (i.e. `Ab1`). If this property is set directly, all other\nproperties are updated to reflect the provided frequency.",
             "access": "public",
             "tagname": "",
@@ -2050,7 +2068,7 @@
         },
         {
             "file": "addon/mixins/musical-identity.js",
-            "line": 110,
+            "line": 98,
             "description": "Computed property. Value is `${letter}${octave}` or\n`${letter}${accidental}${octave}` if accidental exists. If this property\nis set directly, all other properties are updated to reflect the provided\nidentifier.",
             "access": "public",
             "tagname": "",
@@ -2062,7 +2080,7 @@
         },
         {
             "file": "addon/mixins/playable.js",
-            "line": 29,
+            "line": 17,
             "description": "Whether an audio source is playing or not.",
             "access": "public",
             "tagname": "",
@@ -2071,22 +2089,22 @@
             "type": "{boolean}",
             "default": "false",
             "class": "Playable",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/mixins/playable.js",
-            "line": 39,
+            "line": 27,
             "description": "Plays the audio source immediately.",
             "access": "public",
             "tagname": "",
             "itemtype": "method",
             "name": "play",
             "class": "Playable",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/mixins/playable.js",
-            "line": 49,
+            "line": 37,
             "description": "Plays the audio source at the specified moment in time. A \"moment in time\"\nis measured in seconds from the moment that the\n{{#crossLink \"AudioContext\"}}{{/crossLink}} was instantiated.\n\nFunctionally equivalent to {{#crossLink \"Playable/_play:method\"}}{{/crossLink}}.",
             "params": [
                 {
@@ -2100,11 +2118,11 @@
             "itemtype": "method",
             "name": "playAt",
             "class": "Playable",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/mixins/playable.js",
-            "line": 67,
+            "line": 55,
             "description": "Plays the audio source in specified amount of seconds from \"now\".",
             "access": "public",
             "tagname": "",
@@ -2118,11 +2136,11 @@
                 }
             ],
             "class": "Playable",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/mixins/playable.js",
-            "line": 80,
+            "line": 68,
             "description": "Starts playing the audio source immediately, but stops after specified\nseconds have elapsed.",
             "access": "public",
             "tagname": "",
@@ -2136,11 +2154,11 @@
                 }
             ],
             "class": "Playable",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/mixins/playable.js",
-            "line": 95,
+            "line": 83,
             "description": "Starts playing the audio source after `playIn` seconds have elapsed, then\nstops the audio source `stopAfter` seconds after it started playing.",
             "access": "public",
             "tagname": "",
@@ -2159,22 +2177,22 @@
                 }
             ],
             "class": "Playable",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/mixins/playable.js",
-            "line": 113,
+            "line": 101,
             "description": "Stops the audio source immediately.",
             "access": "public",
             "tagname": "",
             "itemtype": "method",
             "name": "stop",
             "class": "Playable",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/mixins/playable.js",
-            "line": 123,
+            "line": 111,
             "description": "Stops the audio source after specified seconds have elapsed.",
             "access": "public",
             "tagname": "",
@@ -2188,11 +2206,11 @@
                 }
             ],
             "class": "Playable",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/mixins/playable.js",
-            "line": 136,
+            "line": 124,
             "description": "Stops the audio source at the specified \"moment in time\" relative to the\n\"beginning of time\" according to the `audioContext`.\n\nFunctionally equivalent to the `_stop` method.",
             "access": "public",
             "tagname": "",
@@ -2206,11 +2224,11 @@
                 }
             ],
             "class": "Playable",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/mixins/playable.js",
-            "line": 151,
+            "line": 139,
             "description": "The underlying method that backs all of the `stop` methods. Stops sound and\nset `isPlaying` to false at specified time.\n\nFunctionally equivalent to the `stopAt` method.",
             "access": "private",
             "tagname": "",
@@ -2224,11 +2242,11 @@
                 }
             ],
             "class": "Playable",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/mixins/playable.js",
-            "line": 179,
+            "line": 168,
             "description": "The underlying method that backs all of the `play` methods. Plays sound and\nsets `isPlaying` to true at specified time.\n\nFunctionally equivalent to `playAt`.",
             "params": [
                 {
@@ -2242,11 +2260,11 @@
             "access": "private",
             "tagname": "",
             "class": "Playable",
-            "module": "Audio"
+            "module": "MusicalConcepts"
         },
         {
             "file": "addon/services/audio.js",
-            "line": 49,
+            "line": 85,
             "description": "An AudioContext instance from the Web Audio API. **NOT** available in all\nbrowsers. Not available in any version of IE (except EDGE)\nas of April 2016.",
             "access": "public",
             "tagname": "",
@@ -2262,7 +2280,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 61,
+            "line": 97,
             "description": "This acts as a register for Sound instances. Sound instances are placed in\nthe register by name, and can be called via audioService.getSound('name')",
             "access": "private",
             "tagname": "",
@@ -2274,7 +2292,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 71,
+            "line": 107,
             "description": "This acts as a register for Sampler instances. Sampler instances are placed\nin the register by name, and can be called via audioService.getSampler('name')",
             "access": "private",
             "tagname": "",
@@ -2286,7 +2304,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 81,
+            "line": 117,
             "description": "This acts as a register for soundfonts. A font is just a `Map` of Note\nobjects which is placed in this register by name, and can be played like:\n`audioService.getFont('some-font').play('Ab1');`",
             "access": "private",
             "tagname": "",
@@ -2298,7 +2316,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 92,
+            "line": 128,
             "description": "This acts as a register for Track instances. Track instances are placed in\nthis register by name, and can be called via audioService.getTrack('name')",
             "access": "private",
             "tagname": "",
@@ -2310,7 +2328,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 102,
+            "line": 138,
             "description": "This acts as a register for BeatTrack instances. BeatTrack instances are\nplaced in the register by name, and can be called via\naudioService.getBeatTrack('name')",
             "access": "private",
             "tagname": "",
@@ -2322,7 +2340,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 113,
+            "line": 149,
             "description": "Acts as a proxy method, returns a POJO with methods that return the _load\nand _loadFont methods so that in the end. See example.",
             "example": [
                 "\n    audio.load('some-url.wav').asSound('some-sound');\n    audio.load('some-url.mp3').asTrack('some-track');\n    audio.load(['some-url.mp3']).asSampler('some-sampler');\n    audio.load(['some-url.mp3']).asBeatTrack('some-beat-track');\n    audio.load('some-url.js').asFont('some-font');"
@@ -2350,7 +2368,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 244,
+            "line": 280,
             "description": "Creates an array of Note objects from a json object containing notes and\nfrequency values.",
             "access": "public",
             "tagname": "",
@@ -2375,7 +2393,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 271,
+            "line": 307,
             "description": "Creates a Sound instance with it's audioBuffer filled with one sample's\nworth of white noise.",
             "access": "public",
             "tagname": "",
@@ -2397,7 +2415,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 295,
+            "line": 331,
             "description": "Creates an Oscillator instance.",
             "access": "public",
             "tagname": "",
@@ -2419,7 +2437,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 310,
+            "line": 346,
             "description": "Gets a BeatTrack instance by name from the _beatTracks register.",
             "access": "public",
             "tagname": "",
@@ -2441,7 +2459,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 325,
+            "line": 361,
             "description": "Gets a Sound instance by name from the _sounds register",
             "access": "public",
             "tagname": "",
@@ -2463,7 +2481,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 340,
+            "line": 376,
             "description": "Gets a Track instance by name from the _tracks register",
             "access": "public",
             "tagname": "",
@@ -2485,7 +2503,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 355,
+            "line": 391,
             "description": "Gets a soundfont Map by name from the _fonts register and allows it to be\nplayed via the returned POJO containing a method called `play`.",
             "example": [
                 "\n    audio.getFont('some-font').play('Ab1');"
@@ -2510,7 +2528,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 375,
+            "line": 411,
             "description": "Gets a Sampler instance by name from the _samplers register",
             "access": "public",
             "tagname": "",
@@ -2532,7 +2550,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 390,
+            "line": 426,
             "description": "Gets all instances of requested type and calls\n{{#crossLink \"Sound/stop:method\"}}{{/crossLink}} on each.",
             "access": "public",
             "tagname": "",
@@ -2550,7 +2568,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 406,
+            "line": 442,
             "description": "Gets all Track instances and calls\n{{#crossLink \"Sound/pause:method\"}}{{/crossLink}} on each. Only works for\ntracks because only Track instances are pause-able.",
             "access": "public",
             "tagname": "",
@@ -2561,7 +2579,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 420,
+            "line": 456,
             "description": "Given a sound's name and type, removes the sound from it's register.",
             "access": "public",
             "tagname": "",
@@ -2584,7 +2602,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 436,
+            "line": 472,
             "description": "Gets a register by it's type.",
             "access": "private",
             "tagname": "",
@@ -2606,7 +2624,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 459,
+            "line": 495,
             "description": "Creates an {{#crossLinkModule \"Audio\"}}Audio Class{{/crossLinkModule}}\ninstance (which is based on which \"type\" is specified), and passes \"props\"\nto the new instance.",
             "access": "private",
             "tagname": "",
@@ -2633,7 +2651,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 487,
+            "line": 523,
             "description": "Loads and decodes an audio file, creating a Sound, Track, or BeatTrack\ninstance (as determined by the \"type\" parameter) and places the instance\ninto it's corresponding register.",
             "access": "private",
             "tagname": "",
@@ -2665,7 +2683,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 530,
+            "line": 565,
             "description": "1. Creates a Font instance and places it in the fonts register.\n2. Loads a soundfont file and decodes all the notes.\n3. Creates a Note instance for each note.\n4. Places each note on the font, using the note's identifier as key.\n5. Returns a promise that resolves to an array of properly sorted Note\nobject instances.\n\nThe notes are sorted the way that they would appear on a piano. In the\nexample, you can see how the note `Ab1` from the `font-name` soundfont\nwould be played:",
             "example": [
                 "\n    audio.getFont('font-name').play('Ab1');"
@@ -2695,7 +2713,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 589,
+            "line": 621,
             "description": "Creates a BeatTrack instance from an array of URLs.",
             "access": "private",
             "tagname": "",
@@ -2722,7 +2740,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 612,
+            "line": 644,
             "description": "Accepts an array of URLs to audio files and creates a Sound instance for\neach.",
             "access": "private",
             "tagname": "",
@@ -2749,7 +2767,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 635,
+            "line": 667,
             "description": "Takes an array of base64 encoded strings (notes) and returns an array of\narrays like [[name, audio], [name, audio]]",
             "access": "private",
             "tagname": "",
@@ -2771,7 +2789,7 @@
         },
         {
             "file": "addon/services/audio.js",
-            "line": 671,
+            "line": 701,
             "description": "Takes an array of arrays, each inner array acting as\na key-value pair in the form `[noteName, audioData]`. Each inner array is\ntransformed into a {{#crossLink \"Note\"}}{{/crossLink}} and the outer array\nis returned. This method also sets each note on it's corresponding\ninstrument {{#crossLink \"Map\"}}{{/crossLink}} instance by name. Each note\nis playable as seen in the example.",
             "example": [
                 "\n    audioService.getFont('font-name').play('Ab5');"
@@ -2801,7 +2819,7 @@
         },
         {
             "file": "addon/utils/array-methods.js",
-            "line": 12,
+            "line": 8,
             "description": "Given an array and an index, splits the array at index and pushes the first\nchunk to the end of the second chunk.",
             "access": "private",
             "tagname": "",
@@ -2828,7 +2846,7 @@
         },
         {
             "file": "addon/utils/array-methods.js",
-            "line": 28,
+            "line": 24,
             "description": "Flattens an array of arrays into a shallow array.",
             "access": "private",
             "tagname": "",
@@ -2859,7 +2877,7 @@
             "params": [
                 {
                     "name": "base64String",
-                    "description": "The base64 string that you'd like to be converted.",
+                    "description": "The base64 string that you'd like to be converted into a Uint8Array.",
                     "type": "String"
                 }
             ],
@@ -2872,7 +2890,7 @@
         },
         {
             "file": "addon/utils/decode-base64.js",
-            "line": 38,
+            "line": 22,
             "description": "Strips extraneous stuff from a soundfont and splits the soundfont into a JSON\nobject. Keys are note names and values are base64 encoded strings.",
             "access": "private",
             "tagname": "",
@@ -2894,7 +2912,7 @@
         },
         {
             "file": "addon/utils/note-methods.js",
-            "line": 13,
+            "line": 9,
             "description": "Sorts an array of {{#crossLink \"Note\"}}Notes{{/crossLink}} so that they are in the same order that they would\nappear on a piano.",
             "params": [
                 {
@@ -2916,7 +2934,7 @@
         },
         {
             "file": "addon/utils/note-methods.js",
-            "line": 45,
+            "line": 41,
             "description": "Takes an array of arrays of notes, determines the last note of\nthe first array, then splits the rest of the arrays in the array at the last\nnote of the first array, and moves the beginning of the array to the end\nso that each array starts at the next note after the last note of the first\narray, instead of at \"A\" (alphabetically).",
             "example": [
                 "\n    This is hard to explain. Here's an example.\n    (Simplified, as the real notes are objects)\n\n    Example input: [['A0', 'B0'], ['A1', 'B1', 'C1', 'D1']]\n    Example output: [['A0', 'B0'], ['C1', 'D1', 'A1', 'B1']]"
@@ -2941,7 +2959,7 @@
         },
         {
             "file": "addon/utils/note-methods.js",
-            "line": 82,
+            "line": 78,
             "description": "Maps through an array of arrays and sorts each array with\n\"noteSort\"",
             "access": "private",
             "tagname": "",
@@ -2963,7 +2981,7 @@
         },
         {
             "file": "addon/utils/note-methods.js",
-            "line": 97,
+            "line": 93,
             "description": "Accepts an array of Note objects and passes back an array\nlike this: [original array, array of each octave in the orginal array]",
             "access": "private",
             "tagname": "",
@@ -2985,7 +3003,7 @@
         },
         {
             "file": "addon/utils/note-methods.js",
-            "line": 113,
+            "line": 109,
             "description": "Accepts an array of two arrays and returns the same\narray, but with array at index [1] uniq'd and sorted alphabetically.",
             "access": "private",
             "tagname": "",
@@ -3008,7 +3026,7 @@
         },
         {
             "file": "addon/utils/note-methods.js",
-            "line": 128,
+            "line": 124,
             "description": "Accepts an array of two arrays, [0] being an array\nof Note objects, [1] being all the available octaves. Returns a single array\nmade up of arrays of Note objects, organized by octave. Each inner array\nrepresents all of the notes in an octave.",
             "access": "private",
             "tagname": "",
@@ -3030,7 +3048,7 @@
         },
         {
             "file": "addon/utils/note-methods.js",
-            "line": 145,
+            "line": 141,
             "description": "Acts as a comparator function for the\n{{#crossLink \"Array/sort:method\"}}Array.prototype.sort{{/crossLink}} method.\nSorts two {{#crossLink \"Note\"}}{{/crossLink}} instances alphabetically, flats\nbefore naturals.",
             "access": "private",
             "tagname": "",
@@ -3054,6 +3072,30 @@
             },
             "class": "utils",
             "module": "utils"
+        },
+        {
+            "file": "addon/utils/stereo-panner-node.js",
+            "line": 147,
+            "description": "Adds `createStereoPanner` to audio contexts that do not have it. Does nothing\nwhen the browser already provides one.",
+            "access": "private",
+            "tagname": "",
+            "itemtype": "method",
+            "name": "polyfill",
+            "class": "utils",
+            "module": "utils",
+            "submodule": "stereo-panner-node"
+        },
+        {
+            "file": "addon/utils/stereo-panner-node.js",
+            "line": 162,
+            "description": "Replaces `createStereoPanner` on audio contexts with this implementation.",
+            "access": "private",
+            "tagname": "",
+            "itemtype": "method",
+            "name": "install",
+            "class": "utils",
+            "module": "utils",
+            "submodule": "stereo-panner-node"
         },
         {
             "file": "addon/utils/within-range.js",

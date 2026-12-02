@@ -5,7 +5,7 @@
     <title>Connectable - ember-audio</title>
     <link rel="stylesheet" href="../assets/vendor/prettify/prettify-min-ecd4a5d6c0cbee10b168f6aa000c64ea.css" integrity="sha256-HS1ihgXZ6qfUcS5BTehJhV81EZR+I5Q6zx5yGdEqbp0= sha512-T23C9FH3sSw+W00kbZbvWt8h/P1h8Euj3cklmPSZNeyGekNivnCvp7KKIFju5D3blaYVmVaD0oAjbS2c+J+huQ==" >
     <link rel="stylesheet" href="../assets/css/main-81a744c27cc7449efcd5a4308805a56f.css" id="site_styles" integrity="sha256-lmgfQjoLLIO5EO5HRKPt2FejDbtTPO0BGKxn1tqReMI= sha512-55xJjT5gmMB4vtNd+yN+XbPJaSBciawgt9pR/SJDaGxAkJBdaMIazBHi7qKjfs+3F5ZmI6yXztfpcTPyujc6Hg==" >
-    <script src="http://yui.yahooapis.com/combo?3.8.0pr2/build/yui/yui-min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/yui/3.18.0/yui/yui-min.js"></script>
 </head>
 <body class="yui3-skin-sam">
 
@@ -33,6 +33,9 @@
                             <li><a href="../modules/MusicalConcepts.html">MusicalConcepts</a>
                             </li>
                             <li><a href="../modules/utils.html">utils</a>
+                                <ul>
+                                        <li><a href="../modules/utils.html#stereo-panner-node">stereo-panner-node</a></li>
+                                </ul>
                             </li>
                     </ul>
                 </div>
@@ -112,7 +115,6 @@
                       <li><a href="#method__createNode">_createNode</a></li>
                       <li><a href="#method__setAttrsOnNode">_setAttrsOnNode</a></li>
                       <li><a href="#method__watchConnectionChanges">_watchConnectionChanges</a></li>
-                      <li><a href="#method__wireConnection">_wireConnection</a></li>
                   </ul>
               </div>
             </div>
@@ -120,14 +122,14 @@
             
             
             <div class="version-info">
-              Version: 0.0.0-alpha.3.06ef3755
+              Version: 1.0.2.2df10b24
             </div>
             
         </div>
 
         <div id="main" class="yui3-u">
             <div class="content"><div class="title">
-    <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l21"><code>addon&#x2F;mixins&#x2F;connectable.js:21</code></a></span>
+    <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l55"><code>addon&#x2F;mixins&#x2F;connectable.js:55</code></a></span>
     <h1 class="class-name">Connectable</h1>
 </div>
 
@@ -161,7 +163,7 @@ Depends on <code>audioContext</code> being available on the consuming object.</p
           </td>
           <td>
             <div class="property-name ">
-              <a href="#props_connections">connections</a>: <a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/Ember.MutableArray.html" class="crosslink external" target="_blank">Ember.MutableArray</a>
+              <a href="#props_connections">connections</a>: Ember.MutableArray
             </div>
             <div class="short-description">
               <p>An array of Connection instances. Determines which AudioNode instances are connected to one-another and the order in which they are connected. Starts as <code>null</code> but set to an array on <code>init</code> via the <a href="../classes/Connectable.html#method__initConnections" class="crosslink">_initConnections</a> method.</p>
@@ -275,10 +277,10 @@ Depends on <code>audioContext</code> being available on the consuming object.</p
           </td>
           <td>
             <div class="method-name ">
-              <a href="#method_wireConnections">wireConnections</a>( ): <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array" class="crosslink external" target="_blank">Array</a> | <a href="../classes/Connection.html" class="crosslink">Connection</a>
+              <a href="#method_wireConnections">wireConnections</a>(forPlayback)
             </div>
             <div class="short-description">
-              <p>Gets the array of Connection instances from the connections array and returns the same array, having created any AudioNode instances that needed to be created, and having connected the AudioNode instances to one another in the order in which they were present in the connections array.</p>
+              <p>Creates and connects the route. A new play gets fresh one-shot nodes. A graph edit keeps the playing or scheduled source and its automation.</p>
             </div>
           </td>
         </tr>
@@ -337,21 +339,6 @@ Depends on <code>audioContext</code> being available on the consuming object.</p
             </div>
           </td>
         </tr>
-        <tr>
-          <td>
-            private
-            
-            
-          </td>
-          <td>
-            <div class="method-name ">
-              <a href="#method__wireConnection">_wireConnection</a>(connection, idx, connections): <a href="../classes/Connection.html" class="crosslink">Connection</a>
-            </div>
-            <div class="short-description">
-              <p>Meant to be passed to a Array.prototype.map function. Connects a Connection instance's node to the next Connection instance's node.</p>
-            </div>
-          </td>
-        </tr>
       </tbody>
     </table>
 
@@ -368,12 +355,12 @@ Depends on <code>audioContext</code> being available on the consuming object.</p
         <h2 id="public-properties">Public Properties</h2>
 <div class="property item public">
   <div id="props_connections" class="title">
-    <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l31"><code>addon&#x2F;mixins&#x2F;connectable.js:31</code></a></span>
+    <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l65"><code>addon&#x2F;mixins&#x2F;connectable.js:65</code></a></span>
     <h3 class="">
       public
       
       
-      connections: <a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/Ember.MutableArray.html" class="crosslink external" target="_blank">Ember.MutableArray</a>
+      connections: Ember.MutableArray
     </h3>
   </div>
 
@@ -393,7 +380,7 @@ as <code>null</code> but set to an array on <code>init</code> via the
     <h2 id="public-methods">Public Methods</h2>
 <div class="method item public">
     <div id="method_getConnection" class="title">
-        <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l62"><code>addon&#x2F;mixins&#x2F;connectable.js:62</code></a></span>
+        <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l117"><code>addon&#x2F;mixins&#x2F;connectable.js:117</code></a></span>
         <h3 class="">
             public
             
@@ -421,7 +408,7 @@ as <code>null</code> but set to an array on <code>init</code> via the
           <tbody>
             <tr>
               <td>name</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -450,7 +437,7 @@ as <code>null</code> but set to an array on <code>init</code> via the
 </div>
 <div class="method item public">
     <div id="method_getNodeFrom" class="title">
-        <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l43"><code>addon&#x2F;mixins&#x2F;connectable.js:43</code></a></span>
+        <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l98"><code>addon&#x2F;mixins&#x2F;connectable.js:98</code></a></span>
         <h3 class="">
             public
             
@@ -479,7 +466,7 @@ connection's <code>name</code>.</p>
           <tbody>
             <tr>
               <td>name</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -508,7 +495,7 @@ connection's <code>name</code>.</p>
 </div>
 <div class="method item public">
     <div id="method_removeConnection" class="title">
-        <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l76"><code>addon&#x2F;mixins&#x2F;connectable.js:76</code></a></span>
+        <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l131"><code>addon&#x2F;mixins&#x2F;connectable.js:131</code></a></span>
         <h3 class="">
             public
             
@@ -536,7 +523,7 @@ connection's <code>name</code>.</p>
           <tbody>
             <tr>
               <td>name</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -557,7 +544,7 @@ connection's <code>name</code>.</p>
 </div>
 <div class="method item public">
     <div id="method_update" class="title">
-        <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l88"><code>addon&#x2F;mixins&#x2F;connectable.js:88</code></a></span>
+        <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l143"><code>addon&#x2F;mixins&#x2F;connectable.js:143</code></a></span>
         <h3 class="">
             public
             
@@ -594,7 +581,7 @@ on a connectable object and then proxied/set on a node via
           <tbody>
             <tr>
               <td>key</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -609,7 +596,7 @@ that should be updated.</p>
 
             <tr>
               <td>value</td>
-              <td><a href="http://builds.emberjs.com/release/ember-docs.jsonclasses/String.html" class="crosslink external" target="_blank">String</a></td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String" class="crosslink external" target="_blank">String</a></td>
               <td>
                 <ul>
                   
@@ -627,8 +614,8 @@ that should be updated.</p>
 
 
 
-        <h4>Example:</h4>
-        <pre class="code prettyprint"><code>// With <code>set</code>
+      <h4>Example:</h4>
+      <pre class="code prettyprint"><code>// With <code>set</code>
 const osc = audioService.createOscillator({ frequency: 440 });
 osc.play(); // playing at 440Hz
 osc.set('frequency', 1000); // still playing at 440Hz
@@ -646,7 +633,7 @@ osc.update('frequency', 1000); // playing at 1000Hz</code></pre>
         <h2 id="protected-methods">Protected Methods</h2>
 <div class="method item protected">
     <div id="method__initConnections" class="title">
-        <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l139"><code>addon&#x2F;mixins&#x2F;connectable.js:139</code></a></span>
+        <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l192"><code>addon&#x2F;mixins&#x2F;connectable.js:192</code></a></span>
         <h3 class="">
             protected
             
@@ -666,33 +653,51 @@ osc.update('frequency', 1000); // playing at 1000Hz</code></pre>
 </div>
 <div class="method item protected">
     <div id="method_wireConnections" class="title">
-        <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l197"><code>addon&#x2F;mixins&#x2F;connectable.js:197</code></a></span>
+        <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l243"><code>addon&#x2F;mixins&#x2F;connectable.js:243</code></a></span>
         <h3 class="">
             protected
             
             
-            wireConnections( ): <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array" class="crosslink external" target="_blank">Array</a> | <a href="../classes/Connection.html" class="crosslink">Connection</a>
+            wireConnections(forPlayback)
         </h3>
     </div>
 
 
 
-    <div class="method-description"><p>Gets the array of Connection instances from the connections array and
-returns the same array, having created any AudioNode instances that needed
-to be created, and having connected the AudioNode instances to one another
-in the order in which they were present in the connections array.</p>
+    <div class="method-description"><p>Creates and connects the route. A new play gets fresh one-shot nodes.
+A graph edit keeps the playing or scheduled source and its automation.</p>
 </div>
 
+      <div class="params">
+        <h4>Parameters:</h4>
+        <table>
+          <thead>
+          <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Attribute</th>
+            <th>Description</th>
+          </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>forPlayback</td>
+              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Boolean" class="crosslink external" target="_blank">Boolean</a></td>
+              <td>
+                <ul>
+                  
+                  
+                  
+                </ul>
+              </td>
+              <td><p>Prepare a new playback. Defaults to true.</p>
+</td>
+            </tr>
 
-      <div class="return">
-        <h4>Return:</h4>
-        <div>
-          <span class="return-type"><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array" class="crosslink external" target="_blank">Array</a> | <a href="../classes/Connection.html" class="crosslink">Connection</a></span>
-          <span class="return-description"><p>Array of Connection instances collected from the
-connections array, created, connected, and ready to play.</p>
-</span>
-        </div>
+          </tbody>
+        </table>
       </div>
+
 
 
 </div>
@@ -702,7 +707,7 @@ connections array, created, connected, and ready to play.</p>
         <h2 id="private-methods">Private Methods</h2>
 <div class="method item private">
     <div id="method__createNode" class="title">
-        <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l218"><code>addon&#x2F;mixins&#x2F;connectable.js:218</code></a></span>
+        <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l300"><code>addon&#x2F;mixins&#x2F;connectable.js:300</code></a></span>
         <h3 class="">
             private
             
@@ -765,7 +770,7 @@ created.</p>
 </div>
 <div class="method item private">
     <div id="method__setAttrsOnNode" class="title">
-        <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l253"><code>addon&#x2F;mixins&#x2F;connectable.js:253</code></a></span>
+        <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l334"><code>addon&#x2F;mixins&#x2F;connectable.js:334</code></a></span>
         <h3 class="">
             private
             
@@ -825,7 +830,7 @@ attrs set.</p>
 </div>
 <div class="method item private">
     <div id="method__watchConnectionChanges" class="title">
-        <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l186"><code>addon&#x2F;mixins&#x2F;connectable.js:186</code></a></span>
+        <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l232"><code>addon&#x2F;mixins&#x2F;connectable.js:232</code></a></span>
         <h3 class="">
             private
             
@@ -844,94 +849,6 @@ changes.</p>
 
 
 </div>
-<div class="method item private">
-    <div id="method__wireConnection" class="title">
-        <span class="source-link"><a href="../files/addon_mixins_connectable.js.html#l300"><code>addon&#x2F;mixins&#x2F;connectable.js:300</code></a></span>
-        <h3 class="">
-            private
-            
-            
-            _wireConnection(connection, idx, connections): <a href="../classes/Connection.html" class="crosslink">Connection</a>
-        </h3>
-    </div>
-
-
-
-    <div class="method-description"><p>Meant to be passed to a Array.prototype.map function. Connects a Connection
-instance's node to the next Connection instance's node.</p>
-</div>
-
-      <div class="params">
-        <h4>Parameters:</h4>
-        <table>
-          <thead>
-          <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Attribute</th>
-            <th>Description</th>
-          </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>connection</td>
-              <td><a href="../classes/Connection.html" class="crosslink">Connection</a></td>
-              <td>
-                <ul>
-                  
-                  
-                  
-                </ul>
-              </td>
-              <td><p>The current Connection instance in the
-iteration.</p>
-</td>
-            </tr>
-
-            <tr>
-              <td>idx</td>
-              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number" class="crosslink external" target="_blank">Number</a></td>
-              <td>
-                <ul>
-                  
-                  
-                  
-                </ul>
-              </td>
-              <td><p>The index of the current iteration.</p>
-</td>
-            </tr>
-
-            <tr>
-              <td>connections</td>
-              <td><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array" class="crosslink external" target="_blank">Array</a> | <a href="../classes/Connection.html" class="crosslink">Connection</a></td>
-              <td>
-                <ul>
-                  
-                  
-                  
-                </ul>
-              </td>
-              <td><p>The original array of connections.</p>
-</td>
-            </tr>
-
-          </tbody>
-        </table>
-      </div>
-
-      <div class="return">
-        <h4>Return:</h4>
-        <div>
-          <span class="return-type"><a href="../classes/Connection.html" class="crosslink">Connection</a></span>
-          <span class="return-description"><p>The input Connection instance after having it's node
-connected to the next Connection instance's node.</p>
-</span>
-        </div>
-      </div>
-
-
-</div>
     </div>
 
 
@@ -939,8 +856,8 @@ connected to the next Connection instance's node.</p>
         </div>
     </div>
 </div>
-<script src="../assets/vendor/prettify/prettify-min-8dcb0650a8bd6a247abff6765e43040d.js" integrity="sha256-diihLR0asHHxFN+NqoV4qpSvexH85SSJukuSkTxrcEA= sha512-zTGRkp/yAiVPNmxPJ7k2NnZe7aR2xXeAGDNaQnFTbvTARElf+UXMiDydPtR3n7LVZkqioLtxhkY9funHfhIp5A==" ></script>
+<script src="../assets/vendor/prettify/prettify-min-6b0f722b2de3b84c1261bd159f76a1cc.js" integrity="sha256-RgIFfUuPERr3278WeSA7bGK7KosYMnVuYhHJH6dQBaQ= sha512-Ii/XN4bZKdqUqCXfuIK7XeVbzIPBJkVtIiiQxrALx2oY3k//vTnsjwaXoy3a6scVpxdfeFFBUsqVLv/8in9Xgg==" ></script>
 <script>prettyPrint();</script>
-<script src="../assets/js/yui-prettify-da760a61cb717e2aa0032f496f9d95d0.js" integrity="sha256-OceGphJyxBL0QHqDhUPIAqInTT4yDCdKiwPM5cM2Di8= sha512-mHOjxDVAmJtGveeZiOlcpSIj62TLFkwhtokv51d+96obX359cFYd+xdbC3Q6bCSid1EkfbzQIORLCe3MIqT/+Q==" ></script>
+<script src="../assets/js/yui-prettify-1809cb18b9e3774089dcc7a9a9859f5e.js" integrity="sha256-YDetICqsA1zPU11A6/2Vh83VcfjzlJF+fqqRtAR2PeY= sha512-+7BJlZ3+pwKiSA8VBaSFmVK3WCwKZkgsWqT1UHask2wyBfF6tvA/MfR7XOiLLsmJdbj7nSTKPiZBbDdhvV7fig==" ></script>
 </body>
 </html>

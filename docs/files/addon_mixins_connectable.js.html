@@ -5,7 +5,7 @@
     <title>addon/mixins/connectable.js - ember-audio</title>
     <link rel="stylesheet" href="../assets/vendor/prettify/prettify-min-ecd4a5d6c0cbee10b168f6aa000c64ea.css" integrity="sha256-HS1ihgXZ6qfUcS5BTehJhV81EZR+I5Q6zx5yGdEqbp0= sha512-T23C9FH3sSw+W00kbZbvWt8h/P1h8Euj3cklmPSZNeyGekNivnCvp7KKIFju5D3blaYVmVaD0oAjbS2c+J+huQ==" >
     <link rel="stylesheet" href="../assets/css/main-81a744c27cc7449efcd5a4308805a56f.css" id="site_styles" integrity="sha256-lmgfQjoLLIO5EO5HRKPt2FejDbtTPO0BGKxn1tqReMI= sha512-55xJjT5gmMB4vtNd+yN+XbPJaSBciawgt9pR/SJDaGxAkJBdaMIazBHi7qKjfs+3F5ZmI6yXztfpcTPyujc6Hg==" >
-    <script src="http://yui.yahooapis.com/combo?3.8.0pr2/build/yui/yui-min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/yui/3.18.0/yui/yui-min.js"></script>
 </head>
 <body class="yui3-skin-sam">
 
@@ -33,6 +33,9 @@
                             <li><a href="../modules/MusicalConcepts.html">MusicalConcepts</a>
                             </li>
                             <li><a href="../modules/utils.html">utils</a>
+                                <ul>
+                                        <li><a href="../modules/utils.html#stereo-panner-node">stereo-panner-node</a></li>
+                                </ul>
                             </li>
                     </ul>
                 </div>
@@ -69,7 +72,7 @@
             
             
             <div class="version-info">
-              Version: 0.0.0-alpha.3.06ef3755
+              Version: 1.0.2.2df10b24
             </div>
             
         </div>
@@ -80,25 +83,59 @@
 </div>
 
 <pre class="code prettyprint linenums">
-import Ember from &#x27;ember&#x27;;
+import { A } from &#x27;@ember/array&#x27;;
+import ArrayProxy from &#x27;@ember/array/proxy&#x27;;
+import { on } from &#x27;@ember/object/evented&#x27;;
+import { set, get } from &#x27;@ember/object&#x27;;
+import Mixin from &#x27;@ember/object/mixin&#x27;;
 import { Connection } from &#x27;ember-audio&#x27;;
 
-/**
- * Provides classes that are capable of interacting with the Web Audio API&#x27;s
- * AudioContext.
- *
- * @public
- * @module Audio
- */
+// Web Audio coalesces identical port connections. Two sounds can therefore
+// share one physical link, for instance from a master gain to the output.
+const linksBySource = new WeakMap();
 
-const {
-  A,
-  on,
-  get,
-  set,
-  observer,
-  Mixin
-} = Ember;
+function getLink(from, to) {
+  let targets = linksBySource.get(from);
+  if (!targets) {
+    targets = new WeakMap();
+    linksBySource.set(from, targets);
+  }
+  let link = targets.get(to);
+  if (!link) {
+    link = { from, to, users: 0 };
+    targets.set(to, link);
+  }
+  return link;
+}
+
+function releaseLink(link, disconnect) {
+  if (disconnect &amp;&amp; link.users === 1) {
+    try {
+      link.from.disconnect(link.to, 0, 0);
+    } catch (error) {
+      // An app can disconnect the same link through the public AudioNode.
+      if (error.name !== &#x27;InvalidAccessError&#x27;) {
+        throw error;
+      }
+    }
+  }
+  link.users--;
+}
+
+function currentRoute(connections) {
+  if (!(connections instanceof ArrayProxy)) {
+    return connections;
+  }
+
+  // Some Ember versions notify [] observers before the proxy refreshes its
+  // objectAt cache. Read its arranged order and preserve subclass transforms.
+  const count = get(connections, &#x27;arrangedContent.length&#x27;) || 0;
+  const route = [];
+  for (let index = 0; index &lt; count; index++) {
+    route.push(connections.objectAtContent(index));
+  }
+  return route;
+}
 
 /**
  * A mixin that allows an object to create AudioNodes and connect them together.
@@ -121,6 +158,27 @@ export default Mixin.create({
    * @type {Ember.MutableArray}
    */
   connections: null,
+
+  init() {
+    this._super(...arguments);
+    // A sound or a newly inserted effect can be used on the very next line.
+    this.addObserver(&#x27;connections.[]&#x27;, this, &#x27;_watchConnectionChanges&#x27;, true);
+  },
+
+  willDestroy() {
+    this.removeObserver(
+      &#x27;connections.[]&#x27;,
+      this,
+      &#x27;_watchConnectionChanges&#x27;,
+      true
+    );
+    // A previously scheduled sound may finish after its Ember object dies.
+    if (this._wiredLinks) {
+      this._wiredLinks.forEach((link) =&gt; releaseLink(link, false));
+      this._wiredLinks.clear();
+    }
+    this._super(...arguments);
+  },
 
   /**
    * returns a connection&#x27;s AudioNode from the connections array by the
@@ -204,13 +262,11 @@ export default Mixin.create({
    * @param value {string} The value that the property should be set to.
    */
   update(key, value) {
-    this.get(&#x27;connections&#x27;).map((connection) =&gt; {
-      connection.get(&#x27;onPlaySetAttrsOnNode&#x27;).map((attr) =&gt; {
-        const path = get(attr, &#x27;relativePath&#x27;);
-
-        if (key === path) {
-          const pathChunks = path.split(&#x27;.&#x27;);
-          connection.get(&#x27;node&#x27;)[pathChunks.pop()].value = value;
+    this.get(&#x27;connections&#x27;).forEach((connection) =&gt; {
+      connection.get(&#x27;onPlaySetAttrsOnNode&#x27;).forEach((attr) =&gt; {
+        const nodePath = get(attr, &#x27;attrNameOnNode&#x27;);
+        if (key === get(attr, &#x27;relativePath&#x27;) &amp;&amp; nodePath) {
+          set(connection.get(&#x27;node&#x27;), nodePath, value);
         }
       });
     });
@@ -258,13 +314,6 @@ export default Mixin.create({
     this.set(&#x27;connections&#x27;, A([ bufferSource, gain, panner, destination ]));
   }),
 
-  /*
-  * Note about _watchConnectionChanges:
-  * Yeah yeah yeah.. observers are bad. Making the connections array a computed
-  * property doesn&#x27;t work very well because complete control over when it
-  * recalculates is needed.
-  */
-
   /**
    * Observes the connections array and runs wireConnections each time it
    * changes.
@@ -272,29 +321,65 @@ export default Mixin.create({
    * @private
    * @method _watchConnectionChanges
    */
-  _watchConnectionChanges: observer(&#x27;connections.[]&#x27;, function() {
-    this.wireConnections();
-  }),
+  _watchConnectionChanges() {
+    this.wireConnections(false);
+  },
 
   /**
-   * Gets the array of Connection instances from the connections array and
-   * returns the same array, having created any AudioNode instances that needed
-   * to be created, and having connected the AudioNode instances to one another
-   * in the order in which they were present in the connections array.
+   * Creates and connects the route. A new play gets fresh one-shot nodes.
+   * A graph edit keeps the playing or scheduled source and its automation.
    *
    * @protected
    * @method wireConnections
-   *
-   * @return {array|Connection} Array of Connection instances collected from the
-   * connections array, created, connected, and ready to play.
+   * @param {boolean} forPlayback Prepare a new playback. Defaults to true.
    */
-  wireConnections() {
-    const createNode = this._createNode.bind(this);
-    const setAttrsOnNode = this._setAttrsOnNode.bind(this);
-    const wireConnection = this._wireConnection;
-    const connections = this.get(&#x27;connections&#x27;);
+  wireConnections(forPlayback = true) {
+    const connections = currentRoute(this.get(&#x27;connections&#x27;));
+    if (!this._wiredLinks) {
+      this._wiredLinks = new Set();
+      this._configuredNodes = new WeakMap();
+    }
+    const next = new Set();
+    const replacedSources = new Set();
 
-    connections.map(createNode).map(setAttrsOnNode).map(wireConnection);
+    connections.forEach((connection) =&gt; {
+      const node = connection.node;
+      if (!node || forPlayback) {
+        this._createNode(connection);
+      }
+      if (forPlayback || this._configuredNodes.get(connection) !== connection.node) {
+        this._setAttrsOnNode(connection);
+        this._configuredNodes.set(connection, connection.node);
+      }
+      if (forPlayback &amp;&amp; node &amp;&amp; node !== connection.node &amp;&amp; connection.createdOnPlay) {
+        // Earlier plays can overlap this one, or be scheduled for the future.
+        replacedSources.add(node);
+      }
+    });
+
+    let previousNode;
+    connections.forEach((connection, index) =&gt; {
+      if (index &gt; 0) {
+        next.add(getLink(previousNode, connection.node));
+      }
+      previousNode = connection.node;
+    });
+
+    this._wiredLinks.forEach((link) =&gt; {
+      if (!next.has(link)) {
+        releaseLink(link, !replacedSources.has(link.from));
+        this._wiredLinks.delete(link);
+      }
+    });
+
+    next.forEach((link) =&gt; {
+      // Reconnect even a retained link: an app may have disconnected it.
+      link.from.connect(link.to);
+      if (!this._wiredLinks.has(link)) {
+        link.users++;
+        this._wiredLinks.add(link);
+      }
+    });
   },
 
   /**
@@ -325,8 +410,7 @@ export default Mixin.create({
     } else if (createCommand &amp;&amp; source) {
       connection.node = this.get(source)[createCommand]();
     } else if (!connection.node) {
-      console.error(&#x27;ember-audio:&#x27;, &#x60;The ${name} connection is not configured correctly. Please fix this connection.&#x60;);
-      return;
+      throw new Error(&#x60;ember-audio: The ${name} connection is not configured correctly. Please fix this connection.&#x60;);
     }
 
     return connection;
@@ -350,9 +434,10 @@ export default Mixin.create({
 
     connection.get(&#x27;onPlaySetAttrsOnNode&#x27;).map((attr) =&gt; {
       const { attrNameOnNode, relativePath, value } = attr;
-      const attrValue = relativePath ? this.get(relativePath) || value : value;
+      const fromSound = relativePath ? this.get(relativePath) : undefined;
+      const attrValue = fromSound == null ? value : fromSound;
 
-      if (connection.node &amp;&amp; attrNameOnNode &amp;&amp; attrValue) {
+      if (connection.node &amp;&amp; attrNameOnNode &amp;&amp; attrValue != null) {
         set(connection.node, attrNameOnNode, attrValue);
       }
     });
@@ -377,42 +462,6 @@ export default Mixin.create({
     });
 
     return connection;
-  },
-
-  /**
-   * Meant to be passed to a Array.prototype.map function. Connects a Connection
-   * instance&#x27;s node to the next Connection instance&#x27;s node.
-   *
-   * @private
-   * @method _wireConnection
-   *
-   * @param {Connection} connection The current Connection instance in the
-   * iteration.
-   *
-   * @param {number} idx The index of the current iteration.
-   *
-   * @param {array|Connection} connections The original array of connections.
-   *
-   * @return {Connection} The input Connection instance after having it&#x27;s node
-   * connected to the next Connection instance&#x27;s node.
-   */
-  _wireConnection(connection, idx, connections) {
-    const nextIdx = idx + 1;
-    const currentNode = connection;
-
-    if (nextIdx &lt; connections.length) {
-      const nextNode = connections[nextIdx];
-
-      // Assign nextConnection back to connections array.
-      // Since we&#x27;re working one step ahead, we don&#x27;t want
-      // each connection created twice
-      connections[nextIdx] = nextNode;
-
-      // Make the connection from current to next
-      currentNode.node.connect(nextNode.node);
-    }
-
-    return currentNode;
   }
 });
 
@@ -422,8 +471,8 @@ export default Mixin.create({
         </div>
     </div>
 </div>
-<script src="../assets/vendor/prettify/prettify-min-8dcb0650a8bd6a247abff6765e43040d.js" integrity="sha256-diihLR0asHHxFN+NqoV4qpSvexH85SSJukuSkTxrcEA= sha512-zTGRkp/yAiVPNmxPJ7k2NnZe7aR2xXeAGDNaQnFTbvTARElf+UXMiDydPtR3n7LVZkqioLtxhkY9funHfhIp5A==" ></script>
+<script src="../assets/vendor/prettify/prettify-min-6b0f722b2de3b84c1261bd159f76a1cc.js" integrity="sha256-RgIFfUuPERr3278WeSA7bGK7KosYMnVuYhHJH6dQBaQ= sha512-Ii/XN4bZKdqUqCXfuIK7XeVbzIPBJkVtIiiQxrALx2oY3k//vTnsjwaXoy3a6scVpxdfeFFBUsqVLv/8in9Xgg==" ></script>
 <script>prettyPrint();</script>
-<script src="../assets/js/yui-prettify-da760a61cb717e2aa0032f496f9d95d0.js" integrity="sha256-OceGphJyxBL0QHqDhUPIAqInTT4yDCdKiwPM5cM2Di8= sha512-mHOjxDVAmJtGveeZiOlcpSIj62TLFkwhtokv51d+96obX359cFYd+xdbC3Q6bCSid1EkfbzQIORLCe3MIqT/+Q==" ></script>
+<script src="../assets/js/yui-prettify-1809cb18b9e3774089dcc7a9a9859f5e.js" integrity="sha256-YDetICqsA1zPU11A6/2Vh83VcfjzlJF+fqqRtAR2PeY= sha512-+7BJlZ3+pwKiSA8VBaSFmVK3WCwKZkgsWqT1UHask2wyBfF6tvA/MfR7XOiLLsmJdbj7nSTKPiZBbDdhvV7fig==" ></script>
 </body>
 </html>

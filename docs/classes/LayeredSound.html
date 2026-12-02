@@ -5,7 +5,7 @@
     <title>LayeredSound - ember-audio</title>
     <link rel="stylesheet" href="../assets/vendor/prettify/prettify-min-ecd4a5d6c0cbee10b168f6aa000c64ea.css" integrity="sha256-HS1ihgXZ6qfUcS5BTehJhV81EZR+I5Q6zx5yGdEqbp0= sha512-T23C9FH3sSw+W00kbZbvWt8h/P1h8Euj3cklmPSZNeyGekNivnCvp7KKIFju5D3blaYVmVaD0oAjbS2c+J+huQ==" >
     <link rel="stylesheet" href="../assets/css/main-81a744c27cc7449efcd5a4308805a56f.css" id="site_styles" integrity="sha256-lmgfQjoLLIO5EO5HRKPt2FejDbtTPO0BGKxn1tqReMI= sha512-55xJjT5gmMB4vtNd+yN+XbPJaSBciawgt9pR/SJDaGxAkJBdaMIazBHi7qKjfs+3F5ZmI6yXztfpcTPyujc6Hg==" >
-    <script src="http://yui.yahooapis.com/combo?3.8.0pr2/build/yui/yui-min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/yui/3.18.0/yui/yui-min.js"></script>
 </head>
 <body class="yui3-skin-sam">
 
@@ -33,6 +33,9 @@
                             <li><a href="../modules/MusicalConcepts.html">MusicalConcepts</a>
                             </li>
                             <li><a href="../modules/utils.html">utils</a>
+                                <ul>
+                                        <li><a href="../modules/utils.html#stereo-panner-node">stereo-panner-node</a></li>
+                                </ul>
                             </li>
                     </ul>
                 </div>
@@ -113,14 +116,14 @@
             
             
             <div class="version-info">
-              Version: 0.0.0-alpha.3.06ef3755
+              Version: 1.0.2.2df10b24
             </div>
             
         </div>
 
         <div id="main" class="yui3-u">
             <div class="content"><div class="title">
-    <span class="source-link"><a href="../files/addon_classes_layered-sound.js.html#l17"><code>addon&#x2F;classes&#x2F;layered-sound.js:17</code></a></span>
+    <span class="source-link"><a href="../files/addon_classes_layered-sound.js.html#l5"><code>addon&#x2F;classes&#x2F;layered-sound.js:5</code></a></span>
     <h1 class="class-name">LayeredSound</h1>
 </div>
 
@@ -293,7 +296,7 @@ same time.</p>
         <h2 id="public-properties">Public Properties</h2>
 <div class="property item public">
   <div id="props_sounds" class="title">
-    <span class="source-link"><a href="../files/addon_classes_layered-sound.js.html#l26"><code>addon&#x2F;classes&#x2F;layered-sound.js:26</code></a></span>
+    <span class="source-link"><a href="../files/addon_classes_layered-sound.js.html#l14"><code>addon&#x2F;classes&#x2F;layered-sound.js:14</code></a></span>
     <h3 class="">
       public
       
@@ -317,7 +320,7 @@ If not set on instantiation, set to <code>A()</code> via <code>_initSounds</code
     <h2 id="public-methods">Public Methods</h2>
 <div class="method item public">
     <div id="method_play" class="title">
-        <span class="source-link"><a href="../files/addon_classes_layered-sound.js.html#l37"><code>addon&#x2F;classes&#x2F;layered-sound.js:37</code></a></span>
+        <span class="source-link"><a href="../files/addon_classes_layered-sound.js.html#l25"><code>addon&#x2F;classes&#x2F;layered-sound.js:25</code></a></span>
         <h3 class="">
             public
             
@@ -337,7 +340,7 @@ If not set on instantiation, set to <code>A()</code> via <code>_initSounds</code
 </div>
 <div class="method item public">
     <div id="method_playAt" class="title">
-        <span class="source-link"><a href="../files/addon_classes_layered-sound.js.html#l47"><code>addon&#x2F;classes&#x2F;layered-sound.js:47</code></a></span>
+        <span class="source-link"><a href="../files/addon_classes_layered-sound.js.html#l35"><code>addon&#x2F;classes&#x2F;layered-sound.js:35</code></a></span>
         <h3 class="">
             public
             
@@ -387,7 +390,7 @@ through the <code>time</code> param to each sound.</p>
 </div>
 <div class="method item public">
     <div id="method_playFor" class="title">
-        <span class="source-link"><a href="../files/addon_classes_layered-sound.js.html#l73"><code>addon&#x2F;classes&#x2F;layered-sound.js:73</code></a></span>
+        <span class="source-link"><a href="../files/addon_classes_layered-sound.js.html#l61"><code>addon&#x2F;classes&#x2F;layered-sound.js:61</code></a></span>
         <h3 class="">
             public
             
@@ -437,7 +440,7 @@ through the <code>seconds</code> param to each sound.</p>
 </div>
 <div class="method item public">
     <div id="method_playForIn" class="title">
-        <span class="source-link"><a href="../files/addon_classes_layered-sound.js.html#l86"><code>addon&#x2F;classes&#x2F;layered-sound.js:86</code></a></span>
+        <span class="source-link"><a href="../files/addon_classes_layered-sound.js.html#l74"><code>addon&#x2F;classes&#x2F;layered-sound.js:74</code></a></span>
         <h3 class="">
             public
             
@@ -503,7 +506,7 @@ passing through the <code>playIn</code> and <code>stopAfter</code> params to eac
 </div>
 <div class="method item public">
     <div id="method_playIn" class="title">
-        <span class="source-link"><a href="../files/addon_classes_layered-sound.js.html#l60"><code>addon&#x2F;classes&#x2F;layered-sound.js:60</code></a></span>
+        <span class="source-link"><a href="../files/addon_classes_layered-sound.js.html#l48"><code>addon&#x2F;classes&#x2F;layered-sound.js:48</code></a></span>
         <h3 class="">
             public
             
@@ -558,7 +561,7 @@ through the <code>seconds</code> param to each sound.</p>
         <h2 id="private-methods">Private Methods</h2>
 <div class="method item private">
     <div id="method__initSounds" class="title">
-        <span class="source-link"><a href="../files/addon_classes_layered-sound.js.html#l103"><code>addon&#x2F;classes&#x2F;layered-sound.js:103</code></a></span>
+        <span class="source-link"><a href="../files/addon_classes_layered-sound.js.html#l91"><code>addon&#x2F;classes&#x2F;layered-sound.js:91</code></a></span>
         <h3 class="">
             private
             
@@ -583,8 +586,8 @@ through the <code>seconds</code> param to each sound.</p>
         </div>
     </div>
 </div>
-<script src="../assets/vendor/prettify/prettify-min-8dcb0650a8bd6a247abff6765e43040d.js" integrity="sha256-diihLR0asHHxFN+NqoV4qpSvexH85SSJukuSkTxrcEA= sha512-zTGRkp/yAiVPNmxPJ7k2NnZe7aR2xXeAGDNaQnFTbvTARElf+UXMiDydPtR3n7LVZkqioLtxhkY9funHfhIp5A==" ></script>
+<script src="../assets/vendor/prettify/prettify-min-6b0f722b2de3b84c1261bd159f76a1cc.js" integrity="sha256-RgIFfUuPERr3278WeSA7bGK7KosYMnVuYhHJH6dQBaQ= sha512-Ii/XN4bZKdqUqCXfuIK7XeVbzIPBJkVtIiiQxrALx2oY3k//vTnsjwaXoy3a6scVpxdfeFFBUsqVLv/8in9Xgg==" ></script>
 <script>prettyPrint();</script>
-<script src="../assets/js/yui-prettify-da760a61cb717e2aa0032f496f9d95d0.js" integrity="sha256-OceGphJyxBL0QHqDhUPIAqInTT4yDCdKiwPM5cM2Di8= sha512-mHOjxDVAmJtGveeZiOlcpSIj62TLFkwhtokv51d+96obX359cFYd+xdbC3Q6bCSid1EkfbzQIORLCe3MIqT/+Q==" ></script>
+<script src="../assets/js/yui-prettify-1809cb18b9e3774089dcc7a9a9859f5e.js" integrity="sha256-YDetICqsA1zPU11A6/2Vh83VcfjzlJF+fqqRtAR2PeY= sha512-+7BJlZ3+pwKiSA8VBaSFmVK3WCwKZkgsWqT1UHask2wyBfF6tvA/MfR7XOiLLsmJdbj7nSTKPiZBbDdhvV7fig==" ></script>
 </body>
 </html>
