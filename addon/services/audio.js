@@ -260,10 +260,14 @@ export default Service.extend({
        *
        * @return {promise|Sampler} Returns a promise that resolves to a Sampler
        * instance. The promise resolves when all the Sound instances loaded into
-       * the Sampler instance are finished loading.
+       * the Sampler instance are finished loading. If any sound fails to
+       * load, it resolves to undefined and no sampler is registered.
        */
       asSampler(name) {
         return _createSoundsArray(name, src).then((soundsArray) => {
+          if (soundsArray.some((sound) => !sound)) {
+            return undefined;
+          }
           const sounds = new Set(soundsArray);
           const sampler = Sampler.create({ sounds, audioContext, name });
 

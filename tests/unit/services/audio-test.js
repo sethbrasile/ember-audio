@@ -235,6 +235,30 @@ module('Unit | Service | audio', function (hooks) {
     sampler.play();
   });
 
+  test('a sampler with a sample that fails to load resolves with nothing and can be retried', async function (assert) {
+    let service = this.owner.lookup('service:audio');
+    let name = 'unit-failed-sampler';
+    let tone = this.urlFor(wav(0.1));
+
+    let failed = await service
+      .load([tone, this.urlFor('not audio', 'text/plain')])
+      .asSampler(name);
+
+    assert.strictEqual(failed, undefined, 'the caller can tell it failed');
+    assert.strictEqual(
+      service.getSampler(name),
+      undefined,
+      'no sampler is registered'
+    );
+
+    let retried = await service.load([tone, tone]).asSampler(name);
+
+    assert.strictEqual(retried.get('sounds').size, 2);
+    assert.strictEqual(service.getSampler(name), retried);
+    retried.play();
+    retried.play();
+  });
+
   test('load([...]).asBeatTrack loads every sound into a beat track that plays', async function (assert) {
     let service = this.owner.lookup('service:audio');
     let urls = [this.urlFor(wav(0.1, 440)), this.urlFor(wav(0.1, 660))];
