@@ -65,7 +65,7 @@ run_browser() {
   fi
   grep -Eq "^ok .*Packed addon upgrade: published API with $mode observers" "$log"
   if [[ "$stage" == candidate ]]; then
-    grep -Eq '^ok .*Unit \| Real audio:' "$log"
+    grep -Eq '^ok .*Unit \| Real audio: a reclaimed shared bus keeps its output after idle owners release it$' "$log"
     grep -Eq '^ok .*Unit \| App re-exports:' "$log"
     grep -Eq '^ok .*Unit \| Service \| audio:' "$log"
   fi

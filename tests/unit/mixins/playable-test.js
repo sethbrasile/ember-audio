@@ -118,6 +118,33 @@ module('Unit | Mixin | playable', function () {
     assert.strictEqual(subject.getNodeFrom('audioSource').get('stopTime'), 120);
   });
 
+  test('_stop passes through invalid times and unexpected source errors', function (assert) {
+    const nativeError = new window.DOMException(
+      'source is idle',
+      'InvalidStateError'
+    );
+    const customError = new Error('failed to stop');
+    const source = {
+      stop() {
+        throw nativeError;
+      },
+    };
+    const subject = EmberObject.extend(PlayableMixin).create({
+      audioContext,
+      getNodeFrom() {
+        return source;
+      },
+    });
+
+    for (const time of [-1, NaN, Infinity]) {
+      assert.throws(() => subject.stopAt(time), /source is idle/);
+    }
+    source.stop = () => {
+      throw customError;
+    };
+    assert.throws(() => subject.stop(), /failed to stop/);
+  });
+
   test('_stop does not error if no audioSourceConnection.node', function (assert) {
     let Playable = EmberObject.extend(PlayableMixin, ConnectableMixin);
     let subject = Playable.create({ audioContext, audioBuffer });

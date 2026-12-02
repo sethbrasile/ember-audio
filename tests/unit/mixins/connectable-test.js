@@ -255,11 +255,15 @@ module('Unit | Mixin | connectable', function () {
     const audioContext = new OfflineAudioContext(1, 2048, 44100);
     const oscillator = Oscillator.create({ audioContext, frequency: 440 });
     oscillator.play();
+    const started = oscillator.getNodeFrom('audioSource');
+    started.connect(audioContext.destination);
     oscillator.removeConnection('audioSource');
-    oscillator.stop();
+    oscillator.stopAt(1024 / 44100);
 
     const rendered = await audioContext.startRendering();
-    assert.true(rendered.getChannelData(0).every((sample) => sample === 0));
+    const samples = rendered.getChannelData(0);
+    assert.ok(samples.slice(0, 1024).some((sample) => sample !== 0));
+    assert.ok(samples.slice(1024).every((sample) => sample === 0));
   });
 
   test('Connectable _createNode method throws when connection arg is missing props', function (assert) {
