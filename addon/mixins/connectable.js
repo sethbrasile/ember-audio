@@ -33,6 +33,10 @@ function releaseLink(link, disconnect) {
         throw error;
       }
     }
+  } else if (disconnect) {
+    // Another sound still uses the link. Remember the request so the link is
+    // removed when that sound lets go after its Ember object is destroyed.
+    link.disconnectWanted = true;
   }
   link.users--;
 }
@@ -87,12 +91,32 @@ export default Mixin.create({
       '_watchConnectionChanges',
       true
     );
-    // A previously scheduled sound may finish after its Ember object dies.
-    if (this._wiredLinks) {
-      this._wiredLinks.forEach((link) => releaseLink(link, false));
-      this._wiredLinks.clear();
+    // A previously scheduled sound may finish after its Ember object dies, so
+    // it keeps its links until its last voice ends (see Playable).
+    if (this._voices && this._voices.size) {
+      this._releaseWhenSilent = true;
+    } else {
+      this._releaseWiredLinks();
     }
     this._super(...arguments);
+  },
+
+  /**
+   * Gives up this object's links after it is destroyed. Destroying never
+   * disconnects a link by itself: a link is disconnected only if another
+   * sound asked for that while this one still used it.
+   *
+   * @private
+   * @method _releaseWiredLinks
+   */
+  _releaseWiredLinks() {
+    this._releaseWhenSilent = false;
+    if (this._wiredLinks) {
+      this._wiredLinks.forEach((link) =>
+        releaseLink(link, link.disconnectWanted)
+      );
+      this._wiredLinks.clear();
+    }
   },
 
   /**
@@ -301,6 +325,7 @@ export default Mixin.create({
       link.from.connect(link.to);
       if (!this._wiredLinks.has(link)) {
         link.users++;
+        link.disconnectWanted = false;
         this._wiredLinks.add(link);
       }
     });
