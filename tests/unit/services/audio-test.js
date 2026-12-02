@@ -1,7 +1,8 @@
 import { module, test } from 'qunit';
 import { setupTest } from 'ember-qunit';
 import { Promise as RSVPPromise } from 'rsvp';
-import { schedule } from '@ember/runloop';
+import { run, schedule } from '@ember/runloop';
+import { getApplication } from '@ember/test-helpers';
 import wav, { base64 } from '../../helpers/wav';
 
 const SOUNDFONT = [
@@ -14,8 +15,6 @@ const SOUNDFONT = [
   '}',
 ].join('\n');
 
-// The service is a singleton that keeps what it loads, so every test uses its
-// own names.
 module('Unit | Service | audio', function (hooks) {
   setupTest(hooks);
 
@@ -57,6 +56,43 @@ module('Unit | Service | audio', function (hooks) {
     let service = this.owner.lookup('service:audio');
     assert.ok(service);
     assert.ok(service.get('audioContext'), 'it has an audio context');
+  });
+
+  test('separate owners keep independent registers for the same names', async function (assert) {
+    assert.expect(10);
+    const first = this.owner.lookup('service:audio');
+    const owner = getApplication().buildInstance();
+    try {
+      await owner.boot({ shouldRender: false });
+      const second = owner.lookup('service:audio');
+      second.set(
+        'audioContext',
+        new window.OfflineAudioContext(2, 44100, 44100)
+      );
+      const name = 'shared-kit-name';
+      const original = await first
+        .load([this.urlFor(wav(0.1))])
+        .asSampler(name);
+      assert.strictEqual(second.getSampler(name), undefined);
+      second.removeFromRegister('sampler', name);
+      assert.strictEqual(first.getSampler(name), original);
+      const other = await second.load([this.urlFor(wav(0.2))]).asSampler(name);
+      assert.strictEqual(second.getSampler(name), other);
+      assert.strictEqual(first.getSampler(name), original);
+      assert.notStrictEqual(
+        first.getSound(name + '0'),
+        second.getSound(name + '0')
+      );
+      for (const type of ['sound', 'track', 'sampler', 'font', 'beatTrack']) {
+        assert.notStrictEqual(
+          first._getRegisterFor(type),
+          second._getRegisterFor(type),
+          type
+        );
+      }
+    } finally {
+      run(() => owner.destroy());
+    }
   });
 
   test('Oscillator instance update() method sets Oscillator instance frequency to new value', function (assert) {
@@ -235,28 +271,100 @@ module('Unit | Service | audio', function (hooks) {
     sampler.play();
   });
 
-  test('a sampler with a sample that fails to load resolves with nothing and can be retried', async function (assert) {
-    let service = this.owner.lookup('service:audio');
-    let name = 'unit-failed-sampler';
-    let tone = this.urlFor(wav(0.1));
+  test('a failed sampler leaves no member keys and retries with fresh buffers', async function (assert) {
+    const service = this.owner.lookup('service:audio');
+    const requests = [];
+    window.fetch = (url) => {
+      requests.push(url);
+      return Promise.resolve(
+        new Response(wav(url === 'new.wav' ? 0.2 : 0.1), {
+          status: url === 'missing.wav' ? 404 : 200,
+        })
+      );
+    };
 
-    let failed = await service
-      .load([tone, this.urlFor('not audio', 'text/plain')])
-      .asSampler(name);
+    const failed = await service
+      .load(['old.wav', 'missing.wav'])
+      .asSampler('kit');
+    assert.strictEqual(failed, undefined);
+    assert.strictEqual(service.getSampler('kit'), undefined);
+    assert.strictEqual(service.getSound('kit0'), undefined);
+    assert.strictEqual(service.getSound('kit1'), undefined);
 
-    assert.strictEqual(failed, undefined, 'the caller can tell it failed');
-    assert.strictEqual(
-      service.getSampler(name),
-      undefined,
-      'no sampler is registered'
-    );
-
-    let retried = await service.load([tone, tone]).asSampler(name);
-
-    assert.strictEqual(retried.get('sounds').size, 2);
-    assert.strictEqual(service.getSampler(name), retried);
+    const retried = await service
+      .load(['new.wav', 'good.wav'])
+      .asSampler('kit');
+    assert.deepEqual(requests, [
+      'old.wav',
+      'missing.wav',
+      'new.wav',
+      'good.wav',
+    ]);
+    assert.strictEqual(service.getSampler('kit'), retried);
+    const [first, second] = retried.get('sounds');
+    assert.strictEqual(first, service.getSound('kit0'));
+    assert.strictEqual(second, service.getSound('kit1'));
+    const idleSource = first.getNodeFrom('audioSource');
     retried.play();
-    retried.play();
+    assert.notStrictEqual(first.getNodeFrom('audioSource'), idleSource);
+    assert.strictEqual(first.getNodeFrom('audioSource').buffer.duration, 0.2);
+  });
+
+  test('a failed sampler replacement preserves its previous sampler and cached members', async function (assert) {
+    const service = this.owner.lookup('service:audio');
+    const original = await service
+      .load([this.urlFor(wav(0.1))])
+      .asSampler('replace-kit');
+    const [cached] = original.get('sounds');
+    let finishLate;
+    window.fetch = (url) =>
+      url === 'missing.wav'
+        ? Promise.resolve(new Response(null, { status: 404 }))
+        : new Promise((resolve) => {
+            finishLate = resolve;
+          });
+    const replacement = service
+      .load(['cached.wav', 'missing.wav', 'late.wav'])
+      .asSampler('replace-kit');
+    finishLate(new Response(wav(0.3)));
+    assert.strictEqual(await replacement, undefined);
+    assert.strictEqual(service.getSampler('replace-kit'), original);
+    assert.strictEqual(service.getSound('replace-kit0'), cached);
+    assert.strictEqual(service.getSound('replace-kit1'), undefined);
+    assert.strictEqual(service.getSound('replace-kit2'), undefined);
+  });
+
+  test('a sampler retains cached identities and adopts a concurrent winner for a missing slot', async function (assert) {
+    const service = this.owner.lookup('service:audio');
+    const cached = await service
+      .load(this.urlFor(wav(0.1)))
+      .asSound('racing-kit0');
+    const originalFetch = window.fetch;
+    let finish;
+    window.fetch = () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      });
+    const older = service
+      .load(['cached.wav', 'slow.wav'])
+      .asSampler('racing-kit');
+    window.fetch = originalFetch;
+    service.removeFromRegister('sound', 'racing-kit0');
+    const replacement = await service
+      .load(this.urlFor(wav(0.2)))
+      .asSound('racing-kit0');
+    const newer = await service
+      .load(['cached.wav', this.urlFor(wav(0.3))])
+      .asSampler('racing-kit');
+    const [, winner] = newer.get('sounds');
+    finish(new Response(wav(0.4)));
+    const completedLast = await older;
+    const [first, second] = completedLast.get('sounds');
+    assert.strictEqual(first, cached);
+    assert.strictEqual(second, winner);
+    assert.strictEqual(service.getSound('racing-kit0'), replacement);
+    assert.strictEqual(service.getSound('racing-kit1'), winner);
+    assert.strictEqual(service.getSampler('racing-kit'), completedLast);
   });
 
   test('load([...]).asBeatTrack loads every sound into a beat track that plays', async function (assert) {

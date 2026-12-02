@@ -110,7 +110,7 @@ export default Service.extend({
    * @property _sounds
    * @type {map}
    */
-  _sounds: new Map(),
+  _sounds: null,
 
   /**
    * This acts as a register for Sampler instances. Sampler instances are placed
@@ -120,7 +120,7 @@ export default Service.extend({
    * @property _samplers
    * @type {map}
    */
-  _samplers: new Map(),
+  _samplers: null,
 
   /**
    * This acts as a register for soundfonts. A font is just a `Map` of Note
@@ -131,7 +131,7 @@ export default Service.extend({
    * @property _fonts
    * @type {map}
    */
-  _fonts: new Map(),
+  _fonts: null,
 
   /**
    * This acts as a register for Track instances. Track instances are placed in
@@ -141,7 +141,7 @@ export default Service.extend({
    * @property _tracks
    * @type {map}
    */
-  _tracks: new Map(),
+  _tracks: null,
 
   /**
    * This acts as a register for BeatTrack instances. BeatTrack instances are
@@ -152,7 +152,16 @@ export default Service.extend({
    * @property _beatTracks
    * @type {map}
    */
-  _beatTracks: new Map(),
+  _beatTracks: null,
+
+  init() {
+    this._super(...arguments);
+    this._sounds = new Map();
+    this._samplers = new Map();
+    this._fonts = new Map();
+    this._tracks = new Map();
+    this._beatTracks = new Map();
+  },
 
   /**
    * Acts as a proxy method, returns a POJO with methods that return the _load
@@ -186,8 +195,7 @@ export default Service.extend({
     const _load = this._load.bind(this);
     const _loadFont = this._loadFont.bind(this);
     const _loadBeatTrack = this._loadBeatTrack.bind(this);
-    const _createSoundsArray = this._createSoundsArray.bind(this);
-    const samplersRegister = this._samplers;
+    const _loadSampleGroup = this._loadSampleGroup.bind(this);
     const { createNoteArray } = this;
 
     return {
@@ -261,20 +269,10 @@ export default Service.extend({
        * @return {promise|Sampler} Returns a promise that resolves to a Sampler
        * instance. The promise resolves when all the Sound instances loaded into
        * the Sampler instance are finished loading. If any sound fails to
-       * load, it resolves to undefined and no sampler is registered.
+       * load, it resolves to undefined and leaves the registers untouched.
        */
       asSampler(name) {
-        return _createSoundsArray(name, src).then((soundsArray) => {
-          if (soundsArray.some((sound) => !sound)) {
-            return undefined;
-          }
-          const sounds = new Set(soundsArray);
-          const sampler = Sampler.create({ sounds, audioContext, name });
-
-          samplersRegister.set(name, sampler);
-
-          return sampler;
-        });
+        return _loadSampleGroup(name, src, 'sampler', audioContext);
       },
 
       /*
@@ -673,74 +671,60 @@ export default Service.extend({
       pendingBeatTracks.set(register, new Map());
     }
     const pending = pendingBeatTracks.get(register);
-    const memberNames = srcArray.map((src, i) => `${name}${i}`);
-    // Stage new samples privately. A failure, eviction, or newer request must
-    // leave both the track and its public sound entries as it found them.
-    const staged = new Map();
-    const requests = srcArray.map((src, i) =>
-      this._load(memberNames[i], src, 'sound', staged)
-    );
-    const load = all(requests)
-      .then((samples) => {
-        if (samples.some((sample) => !sample)) {
-          return undefined;
-        }
-        const current = pending.get(name) === load;
-        if (current) {
-          // A standalone load may have registered a sample during decoding.
-          // Reuse it just as a subsequent asSound(name) would. A sample that
-          // was already cached when this load began is kept as it was.
-          samples = samples.map((sample, index) =>
-            staged.get(memberNames[index]) === sample
-              ? this._sounds.get(memberNames[index]) || sample
-              : sample
-          );
-        }
-        const track = BeatTrack.create({
-          sounds: new Set(samples),
-          audioContext,
-          name,
-        });
-        if (current) {
-          staged.forEach((sample, name) => {
-            if (!this._sounds.has(name)) {
-              this._sounds.set(name, sample);
-            }
-          });
-          register.set(name, track);
-        }
-        return track;
-      })
-      .finally(() => {
-        if (pending.get(name) === load) {
-          pending.delete(name);
-        }
-      });
+    const current = () => pending.get(name) === load;
+    const load = this._loadSampleGroup(
+      name,
+      srcArray,
+      'beatTrack',
+      audioContext,
+      current
+    ).finally(() => {
+      if (current()) pending.delete(name);
+    });
     pending.set(name, load);
     return load;
   },
 
-  /**
-   * Accepts an array of URLs to audio files and creates a Sound instance for
-   * each.
-   *
-   * @private
-   * @method _createSoundsArray
-   *
-   * @param {string} name The base-name of the sound. If one were loading up
-   * multiple kick drum samples, this might be 'kick'.
-   *
-   * @param {array} srcArray An array of strings. Each item being a URL to an
-   * audio file that should be loaded and turned into a Sound instance.
-   *
-   * @return {Promise|array} A promise that resolves to an array of Sound objects.
-   */
-  _createSoundsArray(name, srcArray) {
-    const sounds = srcArray.map((src, idx) => {
-      return this._load(`${name}${idx}`, src, 'sound');
+  // A group and its new members enter the registers together. BeatTrack may
+  // lose its claim during decoding, while each successful sampler registers
+  // on completion.
+  _loadSampleGroup(
+    name,
+    srcArray,
+    type,
+    audioContext,
+    shouldRegister = () => true
+  ) {
+    const staged = new Map();
+    const memberNames = srcArray.map((src, i) => `${name}${i}`);
+    const requests = srcArray.map((src, i) =>
+      this._load(memberNames[i], src, 'sound', staged)
+    );
+    return all(requests).then((samples) => {
+      if (samples.some((sample) => !sample)) return undefined;
+      const current = shouldRegister();
+      if (current) {
+        // Use the winner of a concurrent registration only for a slot that
+        // needed decoding. Previously cached samples retain their identity.
+        samples = samples.map((sample, i) =>
+          staged.has(memberNames[i])
+            ? this._sounds.get(memberNames[i]) || sample
+            : sample
+        );
+      }
+      const group = this._createSoundFor(type, {
+        sounds: new Set(samples),
+        audioContext,
+        name,
+      });
+      if (current) {
+        staged.forEach((sample, key) => {
+          if (!this._sounds.has(key)) this._sounds.set(key, sample);
+        });
+        this._getRegisterFor(type).set(name, group);
+      }
+      return group;
     });
-
-    return all(sounds);
   },
 
   /**
