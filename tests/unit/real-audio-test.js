@@ -1,6 +1,6 @@
 import { A } from '@ember/array';
 import ArrayProxy from '@ember/array/proxy';
-import { module, test } from 'qunit';
+import { module, skip, test } from 'qunit';
 import { settled } from '@ember/test-helpers';
 import { run } from '@ember/runloop';
 import { Sound, Sampler, Oscillator, Connection, Track } from 'ember-audio';
@@ -508,6 +508,10 @@ module('Unit | Real audio', function () {
       return rendered.getChannelData(0);
     }
 
+    // Firefox cannot pause an offline render, so it cannot run a test that
+    // edits the route after a voice has ended.
+    const testWithPause = window.OfflineAudioContext.prototype.suspend ? test : skip;
+
     test('it is heard to its stop after another sound removes the shared output', async function(assert) {
       const { ctx, a, b } = sharedBus();
       run(() => {
@@ -536,7 +540,7 @@ module('Unit | Real audio', function () {
       assert.strictEqual(samples[1280], 1, 'heard once it starts');
     });
 
-    test('a shared output another sound removed is disconnected once the destroyed sound finishes', async function(assert) {
+    testWithPause('a shared output another sound removed is disconnected once the destroyed sound finishes', async function(assert) {
       const { ctx, master, a, b } = sharedBus();
       probe(ctx, master);
       run(() => {
@@ -553,7 +557,7 @@ module('Unit | Real audio', function () {
       assert.strictEqual(samples[1536], 0, 'disconnected after release');
     });
 
-    test('an earlier voice ending does not release links a later voice still uses', async function(assert) {
+    testWithPause('an earlier voice ending does not release links a later voice still uses', async function(assert) {
       const { ctx, a, b } = sharedBus();
       run(() => {
         a.play();
@@ -571,7 +575,7 @@ module('Unit | Real audio', function () {
       assert.strictEqual(samples[1792], 0, 'until its stop');
     });
 
-    test('after the destroyed sound releases, another sound can still remove and restore the output', async function(assert) {
+    testWithPause('after the destroyed sound releases, another sound can still remove and restore the output', async function(assert) {
       const { ctx, master, a, b } = sharedBus();
       probe(ctx, master);
       const destination = b.getConnection('destination');
