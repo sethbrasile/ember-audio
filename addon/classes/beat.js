@@ -1,5 +1,5 @@
 import EmberObject from '@ember/object';
-import { later } from '@ember/runloop';
+import { cancel, later } from '@ember/runloop';
 
 /**
  * This class represents a single "beat" for a rhythmic instrument. An instance of this
@@ -25,6 +25,26 @@ import { later } from '@ember/runloop';
  * @todo add playAt
  */
 const Beat = EmberObject.extend({
+
+  init() {
+    this._super(...arguments);
+    this._indicatorTimers = new Set();
+  },
+
+  willDestroy() {
+    this._indicatorTimers.forEach((timer) => cancel(timer));
+    this._indicatorTimers.clear();
+    this._super(...arguments);
+  },
+
+  _scheduleIndicator(callback, delay) {
+    const timers = this._indicatorTimers;
+    const timer = later(() => {
+      timers.delete(timer);
+      callback();
+    }, delay);
+    timers.add(timer);
+  },
 
   /**
    * If `active` is `true`, all methods of play will cause this instance to play.
@@ -101,8 +121,8 @@ const Beat = EmberObject.extend({
 
     this.get('_parentPlayIn')(offset);
 
-    later(() => this._markPlaying(), msOffset);
-    later(() => this._markCurrentTimePlaying(), msOffset);
+    this._scheduleIndicator(() => this._markPlaying(), msOffset);
+    this._scheduleIndicator(() => this._markCurrentTimePlaying(), msOffset);
   },
 
   /**
@@ -125,10 +145,10 @@ const Beat = EmberObject.extend({
 
     if (this.get('active')) {
       this.get('_parentPlayIn')(offset);
-      later(() => this._markPlaying(), msOffset);
+      this._scheduleIndicator(() => this._markPlaying(), msOffset);
     }
 
-    later(() => this._markCurrentTimePlaying(), msOffset);
+    this._scheduleIndicator(() => this._markCurrentTimePlaying(), msOffset);
   },
 
   /**
@@ -174,7 +194,7 @@ const Beat = EmberObject.extend({
    */
   _markPlaying() {
     this.set('isPlaying', true);
-    later(() => this.set('isPlaying', false), this.get('duration'));
+    this._scheduleIndicator(() => this.set('isPlaying', false), this.get('duration'));
   },
 
   /**
@@ -186,7 +206,7 @@ const Beat = EmberObject.extend({
    */
   _markCurrentTimePlaying() {
     this.set('currentTimeIsPlaying', true);
-    later(() => this.set('currentTimeIsPlaying', false), this.get('duration'));
+    this._scheduleIndicator(() => this.set('currentTimeIsPlaying', false), this.get('duration'));
   }
 });
 
