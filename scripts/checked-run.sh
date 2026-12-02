@@ -19,13 +19,20 @@ checked_run() {
 
   limit "$@" 2>&1 | tee "$log"
 
-  passed="$(sed -n 's/^# pass *//p' "$log" | tail -1)"
+  # The declaration floor comes from tests/unit. Testem also reports lint and
+  # harness passes, and marks skipped tests as TAP ok with a SKIP directive.
+  passed="$(awk '/^ok [0-9]+ .* - Unit \| / && !/ #[Ss][Kk][Ii][Pp]/ { n++ } END { print n+0 }' "$log")"
   if [ "${passed:-0}" -lt "$fewest" ]; then
-    echo "Only ${passed:-0} tests passed; expected at least $fewest." >&2
+    echo "Only ${passed:-0} unit tests passed; expected at least $fewest." >&2
     rm -f "$log"
     return 1
   fi
-  if ! grep -q "^ok .*Observer mode: observers are $mode by default in this run" "$log"; then
+  if ! grep -q '^ok .* - Unit | Real audio: a reclaimed shared bus keeps its output after idle owners release it$' "$log"; then
+    echo "Missing the real-audio shared bus check." >&2
+    rm -f "$log"
+    return 1
+  fi
+  if ! grep -q "^ok .* - Unit | Observer mode: observers are $mode by default in this run$" "$log"; then
     echo "This run did not use $mode observers." >&2
     rm -f "$log"
     return 1

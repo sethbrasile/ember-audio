@@ -163,7 +163,22 @@ export default Mixin.create({
     const currentTime = this.get('audioContext.currentTime');
 
     if (node) {
-      node.stop(stopAt);
+      try {
+        node.stop(stopAt);
+      } catch (error) {
+        // A native source exists before first play. Still forward the stop:
+        // the app may have started that same node itself.
+        if (
+          !this._lastStartedSource &&
+          Object.prototype.toString.call(error) === '[object DOMException]' &&
+          error.name === 'InvalidStateError' &&
+          Number.isFinite(stopAt) &&
+          stopAt >= 0
+        ) {
+          return;
+        }
+        throw error;
+      }
     }
 
     if (stopAt === currentTime) {
