@@ -1,6 +1,14 @@
 import { later } from '@ember/runloop';
 import Mixin from '@ember/object/mixin';
 
+// A timer can fire after a sound's Ember object is destroyed while its audio
+// keeps playing. Setting a property on a destroyed object asserts.
+function setUnlessDestroyed(object, key, value) {
+  if (!object.isDestroying && !object.isDestroyed) {
+    object.set(key, value);
+  }
+}
+
 /**
  * A mixin that allows an object to start and stop an audio source, now or in
  * the future, as well as track whether the audio source is currently playing or
@@ -161,7 +169,10 @@ export default Mixin.create({
     if (stopAt === currentTime) {
       this.set('isPlaying', false);
     } else {
-      later(() => this.set('isPlaying', false), (stopAt - currentTime) * 1000);
+      later(
+        () => setUnlessDestroyed(this, 'isPlaying', false),
+        (stopAt - currentTime) * 1000
+      );
     }
   },
 
@@ -187,13 +198,48 @@ export default Mixin.create({
 
     node.start(playAt, this.get('startOffset'));
     this._lastStartedSource = node;
+    this._trackVoice(node);
 
     this.set('_startedPlayingAt', playAt);
 
     if (playAt === currentTime) {
       this.set('isPlaying', true);
     } else {
-      later(() => this.set('isPlaying', true), (playAt - currentTime) * 1000);
+      later(
+        () => setUnlessDestroyed(this, 'isPlaying', true),
+        (playAt - currentTime) * 1000
+      );
     }
+  },
+
+  /**
+   * Records a started source until it ends. A destroyed sound keeps its links
+   * while any of its voices still play (see Connectable). A source that cannot
+   * report its end is not recorded, so its links are released at destroy.
+   *
+   * @private
+   * @method _trackVoice
+   *
+   * @param {AudioScheduledSourceNode} node A source that has been started.
+   */
+  _trackVoice(node) {
+    if (typeof node.addEventListener !== 'function') {
+      return;
+    }
+    if (!this._voices) {
+      this._voices = new Set();
+    }
+    const voices = this._voices;
+    const onEnded = () => {
+      node.removeEventListener('ended', onEnded);
+      voices.delete(node);
+      // Plain state only: this runs outside the run loop, maybe after destroy.
+      if (!voices.size && this._releaseWhenSilent) {
+        this._releaseWiredLinks();
+      }
+    };
+
+    voices.add(node);
+    node.addEventListener('ended', onEnded);
   },
 });
