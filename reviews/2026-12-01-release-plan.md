@@ -5,13 +5,18 @@ Nothing here has been published, tagged, merged or deployed. npm serves 1.0.1.
 
 ## Status, 2026-12-01 evening
 
-- **1.0.2 is merged and staged, waiting for Seth's npm approval.** PR #71
-  passed 17 of 17 jobs and merged into `v1` as `2df10b2`. The post-merge run
-  (46797785252) passed 17 of 17. Its tarball, a local pack, and the archive
-  downloaded back from the npm stage all have SHA-256
-  `aab02fec8e12d80b2c39818272fa68d729f6d84690a072fb5d2db0f411e559a9`.
-  Stage id `2cea521f-2f5e-4533-9e60-86bcacfe1cef`, tag `latest`.
-  Release A steps 1 to 4 are done. Step 5 is next.
+- **1.0.2 is released.** Seth approved the npm stage. `latest` is 1.0.2 and
+  the public tarball has SHA-256
+  `aab02fec8e12d80b2c39818272fa68d729f6d84690a072fb5d2db0f411e559a9`, the same
+  as the post-merge CI archive (run 46797785252). Tag `v1.0.2` is on `2df10b2`
+  and the GitHub release is marked Latest. Release A is complete.
+- **Docs site deployed** from `2df10b2` as gh-pages commit `5e59ab6` (Node 8
+  build, API docs generated first). The live homepage shows the EZ Web Audio
+  paragraph and the API docs load. The deploy was done by copying the build
+  onto a gh-pages checkout, which is what `yarn deploy` does.
+- **1.1.0-beta.0 is staged, waiting for Seth's npm approval.** Stage id
+  `45de7cdc-2ea7-4439-95c6-e5252b5956c7`, tag `beta`. The staged archive
+  matches the CI tarball below. Release B steps 1 to 3 are done.
 - **1.1.0-beta.0 candidate** is `pending/post-1.0.1-compatibility` at
   `d5626e0`, with the `ember-source` peer range removed (Seth approved,
   decision 2). Run 46798811629 passed 20 of 20. Its `packed-addon/candidate.tgz`
