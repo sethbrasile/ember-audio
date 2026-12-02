@@ -177,13 +177,11 @@ export default Mixin.create({
    * @param value {string} The value that the property should be set to.
    */
   update(key, value) {
-    this.get('connections').map((connection) => {
-      connection.get('onPlaySetAttrsOnNode').map((attr) => {
-        const path = get(attr, 'relativePath');
-
-        if (key === path) {
-          const pathChunks = path.split('.');
-          connection.get('node')[pathChunks.pop()].value = value;
+    this.get('connections').forEach((connection) => {
+      connection.get('onPlaySetAttrsOnNode').forEach((attr) => {
+        const nodePath = get(attr, 'attrNameOnNode');
+        if (key === get(attr, 'relativePath') && nodePath) {
+          set(connection.get('node'), nodePath, value);
         }
       });
     });
@@ -351,9 +349,10 @@ export default Mixin.create({
 
     connection.get('onPlaySetAttrsOnNode').map((attr) => {
       const { attrNameOnNode, relativePath, value } = attr;
-      const attrValue = relativePath && this.get(relativePath) ? this.get(relativePath) : value;
+      const fromSound = relativePath ? this.get(relativePath) : undefined;
+      const attrValue = fromSound == null ? value : fromSound;
 
-      if (connection.node && attrNameOnNode && attrValue) {
+      if (connection.node && attrNameOnNode && attrValue != null) {
         set(connection.node, attrNameOnNode, attrValue);
       }
     });

@@ -8,6 +8,8 @@
 #   scripts/test-consumer.sh 7.4             # Vite app
 #
 # Needs Node 16 or later (20.19 or later for Ember CLI 7), yarn 1 and Chrome.
+# Set CONSUMER_TARBALL to test an existing archive. CI supplies the same
+# archive to every consuming app.
 # The app is built in a temp directory, or in $CONSUMER_DIR if set. Set
 # $TEST_PORT to run two of these at once.
 #
@@ -25,8 +27,13 @@ PORT="${TEST_PORT:-7357}"
 APP=consumer
 mkdir -p "$WORK"
 
-echo "== packing ember-audio"
-TARBALL="$WORK/$(cd "$ROOT" && npm pack --silent --pack-destination "$WORK" | tail -1)"
+if [ -n "${CONSUMER_TARBALL:-}" ]; then
+  TARBALL="$(cd "$(dirname "$CONSUMER_TARBALL")" && pwd)/$(basename "$CONSUMER_TARBALL")"
+  test -f "$TARBALL" || { echo "Package archive does not exist: $TARBALL" >&2; exit 1; }
+else
+  echo "== packing ember-audio"
+  TARBALL="$WORK/$(cd "$ROOT" && npm pack --silent --pack-destination "$WORK" | tail -1)"
+fi
 
 echo "== generating an app with ember-cli@$CLI in $WORK"
 cd "$WORK"

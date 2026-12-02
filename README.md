@@ -13,6 +13,13 @@ working with the Web Audio API super EZ.
 
 Ember Audio aims to simplify sampling, triggering, routing, scheduling,
 synthesizing, soundfonts, and working with audio in-general.
+
+[EZ Web Audio](https://sethbrasile.github.io/ez-web-audio/) brings Ember Audio's
+sounds, tracks, and samplers to a standalone TypeScript library. It's designed
+as a natural replacement for Ember Audio, including in existing Ember apps.
+Ember Audio remains maintained. A migration guide and a detailed comparison of
+the two libraries are planned.
+
 ___
 
 **Note**: Target browsers must be modern! The list of supported browsers at
@@ -42,6 +49,18 @@ ember-audio works whether Ember's `default-async-observers` optional feature is 
 
 * `ember serve`
 * Visit your app at http://localhost:4200/ember-audio/.
+
+
+Upgrading from 1.0.1 to 1.0.2
+------------------------------------------------------------------------------
+
+Negative pan values now move sounds and samples to the left. Use `-1` for
+full left, `0` for center, and `1` for full right. If you used a negative
+value and want to keep the centered sound you heard in 1.0.1, use `0`.
+
+An oscillator created with `gain: 0` starts muted. Filter resonance accepts
+zero as well. For example, `oscillator.update('lowpass.q', 2)` changes the
+resonance of an existing low-pass filter while the oscillator plays.
 
 
 Upgrading from 1.0.0 to 1.0.1

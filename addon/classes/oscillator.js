@@ -225,7 +225,7 @@ const Oscillator = EmberObject.extend(Connectable, Playable, {
           relativePath: `${type}.frequency`
         },
         {
-          attrNameOnNode: 'q.value',
+          attrNameOnNode: 'Q.value',
           relativePath: `${type}.q`
         },
         {
