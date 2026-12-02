@@ -1,0 +1,30 @@
+{
+  "reviews": [
+    {
+      "date": "2026-12-02",
+      "type": "deep-review",
+      "mode": "pre-delivery",
+      "scope": "Audio routing, lifecycle, loading and compatibility on master 395ade5 and v1 9745e2d",
+      "file": "2026-12-02-deep-review.md",
+      "counts": {
+        "critical": 0,
+        "high": 3,
+        "medium": 5,
+        "low": 6
+      },
+      "structuralPatterns": [
+        "beat-track-child-reconciliation"
+      ]
+    }
+  ],
+  "patterns": {
+    "beat-track-child-reconciliation": {
+      "name": "BeatTrack child reconciliation",
+      "firstSeen": "2026-12-02",
+      "reviews": [
+        "2026-12-02-deep-review.md"
+      ],
+      "status": "open"
+    }
+  }
+}
