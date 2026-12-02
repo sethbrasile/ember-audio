@@ -14,9 +14,15 @@ Nothing here has been published, tagged, merged or deployed. npm serves 1.0.1.
   build, API docs generated first). The live homepage shows the EZ Web Audio
   paragraph and the API docs load. The deploy was done by copying the build
   onto a gh-pages checkout, which is what `yarn deploy` does.
-- **1.1.0-beta.0 is staged, waiting for Seth's npm approval.** Stage id
-  `45de7cdc-2ea7-4439-95c6-e5252b5956c7`, tag `beta`. The staged archive
-  matches the CI tarball below. Release B steps 1 to 3 are done.
+- **1.1.0-beta.0 is released on the `beta` tag.** Seth approved the npm
+  stage. The public tarball matches the CI tarball below, and `latest` is still
+  1.0.2. Tag `v1.1.0-beta.0` is on `d5626e0` with a GitHub pre-release.
+  Release B is complete.
+- **`master`:** Seth removed the branch lock. PR #72 brings `master` up to
+  `d5626e0`; its CI passed 20 of 20 (run 46805027454). It was not yet merged
+  when this was written. CodeRabbit left six comments on PR #72, none specific
+  to the merge; they are candidates for a second beta. The shared-link comment
+  describes logic that is also in 1.0.1 and 1.0.2.
 - **1.1.0-beta.0 candidate** is `pending/post-1.0.1-compatibility` at
   `d5626e0`, with the `ember-source` peer range removed (Seth approved,
   decision 2). Run 46798811629 passed 20 of 20. Its `packed-addon/candidate.tgz`
