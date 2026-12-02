@@ -24,7 +24,9 @@
       "reviews": [
         "2026-12-02-deep-review.md"
       ],
-      "status": "open"
+      "status": "resolved",
+      "resolvedBy": "3va and agl (beta a7545d0, v1 4df2680)",
+      "resolvedDate": "2026-12-02"
     }
   }
 }
