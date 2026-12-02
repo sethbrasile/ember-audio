@@ -36,7 +36,8 @@
  * @submodule stereo-panner-node
  */
 
-const WS_CURVE_SIZE = 4096;
+// An odd number of samples places pan zero exactly on the stereo law's corner.
+const WS_CURVE_SIZE = 4097;
 const curveFix = new Float32Array([0, 0]);
 const curveDC = new Float32Array([1, 1]);
 
@@ -63,8 +64,9 @@ for (let i = 0; i < WS_CURVE_SIZE; i++) {
   // The pan value at which a WaveShaper reads curve index i.
   const p = (2 * i) / (WS_CURVE_SIZE - 1) - 1;
   // The mono law, unchanged from stereo-panner-node 1.4.0.
-  const monoL = Math.cos((i / WS_CURVE_SIZE) * Math.PI * 0.5);
-  const monoR = Math.sin((i / WS_CURVE_SIZE) * Math.PI * 0.5);
+  const monoAngle = ((p + 1) / 2) * (4095 / 4096) * Math.PI * 0.5;
+  const monoL = Math.cos(monoAngle);
+  const monoR = Math.sin(monoAngle);
   // The stereo law: what inL and inR contribute to each side.
   const x = (p <= 0 ? p + 1 : p) * Math.PI * 0.5;
   const leftToL = p <= 0 ? 1 : Math.cos(x);

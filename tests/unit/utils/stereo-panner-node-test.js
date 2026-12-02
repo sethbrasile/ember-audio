@@ -59,6 +59,21 @@ function assertClose(assert, actual, expected, message) {
 }
 
 module('Unit | Utility | stereo panner node', function () {
+  test('centered panner isolates each stereo channel below 1e-6', async function (assert) {
+    for (const input of [
+      [0, 1],
+      [1, 0],
+    ]) {
+      const channels = await render(input, 0, polyfilled);
+      channels.forEach((value, index) => {
+        assert.ok(
+          Math.abs(value - input[index]) < 1e-6,
+          `channel ${index} rendered ${value}`
+        );
+      });
+    }
+  });
+
   test('stereo input at pan 0 passes through unchanged', async function (assert) {
     assert.expect(1);
     assertClose(
