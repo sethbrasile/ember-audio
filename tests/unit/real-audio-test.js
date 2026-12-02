@@ -42,17 +42,18 @@ module('Unit | Real audio', function () {
   });
 
   test('stopping an idle sound or oscillator leaves a subsequent voice playing', async function (assert) {
+    assert.expect(3);
     const ctx = new window.OfflineAudioContext(1, 4096, 44100);
     const sound = constantSound(ctx);
     const oscillator = Oscillator.create({ audioContext: ctx, frequency: 440 });
     for (const idle of [sound, oscillator]) {
       idle.stop();
       idle.stopIn(0.005);
-      assert.strictEqual(idle.get('isPlaying'), false);
+      assert.notOk(idle.get('isPlaying'));
     }
     sound.play();
     await new Promise((resolve) => setTimeout(resolve, 25));
-    assert.strictEqual(sound.get('isPlaying'), true, 'idle stop left no timer');
+    assert.ok(sound.get('isPlaying'), 'idle stop left no timer');
     sound.stop();
   });
 

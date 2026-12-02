@@ -119,6 +119,7 @@ module('Unit | Mixin | playable', function () {
   });
 
   test('_stop passes through invalid times and unexpected source errors', function (assert) {
+    assert.expect(4);
     const nativeError = new window.DOMException(
       'source is idle',
       'InvalidStateError'

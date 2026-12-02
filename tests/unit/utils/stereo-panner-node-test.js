@@ -60,6 +60,7 @@ function assertClose(assert, actual, expected, message) {
 
 module('Unit | Utility | stereo panner node', function () {
   test('centered panner isolates each stereo channel below 1e-6', async function (assert) {
+    assert.expect(4);
     for (const input of [
       [0, 1],
       [1, 0],
