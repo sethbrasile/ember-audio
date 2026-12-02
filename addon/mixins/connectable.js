@@ -112,10 +112,11 @@ export default Mixin.create({
   _releaseWiredLinks() {
     this._releaseWhenSilent = false;
     if (this._wiredLinks) {
-      this._wiredLinks.forEach((link) =>
+      this._wiredLinks.forEach((count, link) =>
         releaseLink(link, link.disconnectWanted)
       );
       this._wiredLinks.clear();
+      this._currentRoute = null;
     }
   },
 
@@ -273,62 +274,146 @@ export default Mixin.create({
    *
    * @param {boolean} forPlayback Whether to prepare the nodes for a new play.
    */
-  wireConnections(forPlayback = true) {
+  wireConnections(forPlayback = true, playAt) {
     const connections = currentRoute(this.get('connections'));
+    const now = this.get('audioContext.currentTime');
+    // Leave invalid start arguments to the source's native start method.
+    const requested = Number(playAt);
+    const onset = Number.isFinite(requested) ? Math.max(now, requested) : now;
+
     if (!this._wiredLinks) {
-      this._wiredLinks = new Set();
+      this._wiredLinks = new Map();
       this._configuredNodes = new WeakMap();
     }
-    const next = new Set();
-    const replacedSources = new Set();
 
+    const retired = new Map();
+    if (!forPlayback && this._voices) {
+      this._voices.forEach((route) => {
+        if (route && route !== this._currentRoute) {
+          this._wireRoute(connections, route, false, now, retired);
+        }
+      });
+    }
+
+    // Resolve the public route last so Connection.node exposes its nodes.
+    // A mixin consumer can also wire an idle route without ever playing it.
+    const route =
+      forPlayback || !this._currentRoute
+        ? { nodes: new Map(), onset }
+        : this._currentRoute;
+    const previous = this._currentRoute;
+    this._wireRoute(connections, route, forPlayback, now, retired);
+    this._currentRoute = route;
+    if (
+      previous &&
+      previous !== route &&
+      !(this._voices && this._voices.get(previous.source) === previous)
+    ) {
+      previous.links.forEach((cutInput, link) =>
+        this._dropRouteLink(link, retired, cutInput)
+      );
+    }
+    this._releaseRetiredLinks(retired);
+  },
+
+  _wireRoute(connections, route, forPlayback, now, retired) {
+    const nodes = new Map();
     connections.forEach((connection) => {
-      const node = connection.node;
-      if (!node || forPlayback) {
+      const factory =
+        connection.createdOnPlay &&
+        connection.createCommand &&
+        connection.source &&
+        !connection.path;
+      const perPlay = factory || (connection.createdOnPlay && connection.path);
+      const existing =
+        connection === route.sourceConnection
+          ? route.source
+          : route.nodes.get(connection);
+      if (perPlay && existing) {
+        connection.node = existing;
+      } else if (forPlayback || perPlay || !connection.node) {
         this._createNode(connection);
       }
-      if (
-        forPlayback ||
-        this._configuredNodes.get(connection) !== connection.node
-      ) {
-        this._setAttrsOnNode(connection);
-        this._configuredNodes.set(connection, connection.node);
+      const node = connection.node;
+      const freshPrivate = factory && !existing;
+      const needsSetup =
+        (!existing || !perPlay) &&
+        this._configuredNodes.get(connection) !== node;
+      if (forPlayback || freshPrivate || needsSetup) {
+        this._setAttrsOnNode(
+          connection,
+          forPlayback || freshPrivate ? Math.max(now, route.onset) : now
+        );
+        this._configuredNodes.set(connection, node);
       }
-      if (
-        forPlayback &&
-        node &&
-        node !== connection.node &&
-        connection.createdOnPlay
-      ) {
-        // Earlier plays can overlap this one, or be scheduled for the future.
-        replacedSources.add(node);
-      }
+      nodes.set(connection, node);
     });
 
-    let previousNode;
-    connections.forEach((connection, index) => {
-      if (index > 0) {
-        next.add(getLink(previousNode, connection.node));
+    // Resolve all nodes before taking any claims. A malformed Connection can
+    // throw during creation. Once resolved, each adjacent pair is a real edge.
+    const links = new Map();
+    let previous;
+    connections.forEach((connection) => {
+      if (previous) {
+        const from = nodes.get(previous);
+        const to = nodes.get(connection);
+        const link = getLink(from, to);
+        // A shared input must stop feeding a retired per-play effect. Its
+        // output stays connected so the effect can finish ringing.
+        const cutInput = !previous.createdOnPlay && connection.createdOnPlay;
+        // An app can disconnect a retained link via the public AudioNode.
+        from.connect(to);
+        if (!links.has(link) && !(route.links && route.links.has(link))) {
+          if (!this._wiredLinks.has(link)) {
+            link.users++;
+            link.disconnectWanted = false;
+          }
+          this._wiredLinks.set(link, (this._wiredLinks.get(link) || 0) + 1);
+        }
+        links.set(link, cutInput);
       }
-      previousNode = connection.node;
+      previous = connection;
     });
+    if (forPlayback) {
+      route.sourceConnection = this.getConnection('audioSource');
+      route.source = nodes.get(route.sourceConnection);
+    }
+    if (route.links) {
+      route.links.forEach((cutInput, link) => {
+        if (!links.has(link)) {
+          this._dropRouteLink(link, retired, true);
+        }
+      });
+    }
+    route.nodes = nodes;
+    route.links = links;
+  },
 
-    this._wiredLinks.forEach((link) => {
-      if (!next.has(link)) {
-        releaseLink(link, !replacedSources.has(link.from));
+  // Several voice paths can share one sound's claim on a physical edge.
+  // Wait until every path has been reconciled before releasing that claim.
+  _dropRouteLink(link, retired, disconnect) {
+    const count = this._wiredLinks.get(link) - 1;
+    this._wiredLinks.set(link, count);
+    if (count === 0) {
+      retired.set(link, disconnect);
+    }
+  },
+
+  _releaseRetiredLinks(retired) {
+    retired.forEach((disconnect, link) => {
+      if (this._wiredLinks.get(link) === 0) {
+        releaseLink(link, disconnect || link.disconnectWanted);
         this._wiredLinks.delete(link);
       }
     });
+  },
 
-    next.forEach((link) => {
-      // Reconnect even a retained link: an app may have disconnected it.
-      link.from.connect(link.to);
-      if (!this._wiredLinks.has(link)) {
-        link.users++;
-        link.disconnectWanted = false;
-        this._wiredLinks.add(link);
-      }
-    });
+  _retireVoiceRoute(route) {
+    const retired = new Map();
+    route.links.forEach((cutInput, link) =>
+      this._dropRouteLink(link, retired, cutInput)
+    );
+    this._releaseRetiredLinks(retired);
   },
 
   /**
@@ -381,9 +466,7 @@ export default Mixin.create({
    * @return {Connection} The input Connection instance after having it's nodes
    * attrs set.
    */
-  _setAttrsOnNode(connection) {
-    const currentTime = this.get('audioContext.currentTime');
-
+  _setAttrsOnNode(connection, onset = this.get('audioContext.currentTime')) {
     connection.get('onPlaySetAttrsOnNode').forEach((attr) => {
       const { attrNameOnNode, relativePath, value } = attr;
       const fromSound = relativePath ? this.get(relativePath) : undefined;
@@ -397,23 +480,23 @@ export default Mixin.create({
     connection.get('exponentialRampToValuesAtTime').forEach((step) => {
       connection.node[step.key].exponentialRampToValueAtTime(
         step.value,
-        currentTime + (step.endTime || 0)
+        onset + (step.endTime || 0)
       );
     });
     connection.get('linearRampToValuesAtTime').forEach((step) => {
       connection.node[step.key].linearRampToValueAtTime(
         step.value,
-        currentTime + (step.endTime || 0)
+        onset + (step.endTime || 0)
       );
     });
     connection.get('setValuesAtTime').forEach((step) => {
       connection.node[step.key].setValueAtTime(
         step.value,
-        currentTime + (step.startTime || 0)
+        onset + (step.startTime || 0)
       );
     });
     connection.get('startingValues').forEach((step) => {
-      connection.node[step.key].setValueAtTime(step.value, currentTime);
+      connection.node[step.key].setValueAtTime(step.value, onset);
     });
 
     return connection;

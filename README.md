@@ -52,6 +52,30 @@ Existing apps with locked dependencies can keep their Node version. A classic Em
 - After awaiting `audio.load(urls).asBeatTrack(name)`, you can retrieve the track with `audio.getBeatTrack(name)`. If a sample fails to load, the call resolves to `undefined` and you can retry. Removing a track while it loads keeps it out of the register.
 - Concurrent calls to `asFont(name)` wait for the same decoded font. After a failed load, you can retry with the same name.
 
+### Fading overlapping sampler hits
+
+To give each hit its own fade, insert a gain before the sound’s volume control. Set up each sound in the sampler before scheduling any hits.
+
+```js
+import { Connection } from 'ember-audio';
+
+sampler.get('sounds').forEach((sound) => {
+  const envelope = Connection.create({
+    name: 'hitEnvelope',
+    source: 'audioContext',
+    createCommand: 'createGain',
+    createdOnPlay: true,
+  });
+  sound.get('connections').insertAt(1, envelope);
+  envelope.onPlaySet('gain').to(1).at(0);
+  envelope.onPlaySet('gain').to(0).endingAt(0.1, 'linear');
+});
+```
+
+The sampler rotates through its sounds. Each sound has its own `Connection`, and `createGain` creates a fresh node for each hit. The fade starts when the hit sounds, including with `playAt` and `playIn`.
+
+Use the sampler’s `gain` to set a member’s volume when scheduling it. Use `sound.changeGainTo(0.5).from('ratio')` to turn down all of that member’s ringing hits together. If you supply an existing gain node or put an envelope on the shared volume control, all hits through it hear the same automation timeline.
+
 ### Upgrading from 1.0.0
 
 Version 1.0.1 switched audio loads to `window.fetch`. Apps that import `fetch` from `'fetch'` and relied on this addon to install `ember-fetch` should declare that dependency themselves. For tests, use a request mock that intercepts `window.fetch`. Pretender 2.0.0 let requests reach the network. Versions 2.1.0, 2.1.2 and 3.4.7 intercepted them.

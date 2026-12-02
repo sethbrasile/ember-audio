@@ -207,13 +207,14 @@ export default Mixin.create({
   _play(playAt) {
     const currentTime = this.get('audioContext.currentTime');
 
-    this.wireConnections();
+    this.wireConnections(true, playAt);
+    const route = this._currentRoute;
 
     const node = this.getNodeFrom('audioSource');
 
     node.start(playAt, this.get('startOffset'));
     this._lastStartedSource = node;
-    this._trackVoice(node);
+    this._trackVoice(node, route);
 
     this.set('_startedPlayingAt', playAt);
 
@@ -237,12 +238,12 @@ export default Mixin.create({
    *
    * @param {AudioScheduledSourceNode} node A source that has been started.
    */
-  _trackVoice(node) {
+  _trackVoice(node, route) {
     if (typeof node.addEventListener !== 'function') {
       return;
     }
     if (!this._voices) {
-      this._voices = new Set();
+      this._voices = new Map();
     }
     const voices = this._voices;
     const onEnded = () => {
@@ -251,10 +252,18 @@ export default Mixin.create({
       // Plain state only: this runs outside the run loop, maybe after destroy.
       if (!voices.size && this._releaseWhenSilent) {
         this._releaseWiredLinks();
+      } else if (
+        route &&
+        route !== this._currentRoute &&
+        !this._releaseWhenSilent
+      ) {
+        this._retireVoiceRoute(route);
+      } else if (route && route === this._currentRoute) {
+        route.onset = 0;
       }
     };
 
-    voices.add(node);
+    voices.set(node, route);
     node.addEventListener('ended', onEnded);
   },
 });
