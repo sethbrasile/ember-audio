@@ -53,32 +53,21 @@ const BeatTrack = Sampler.extend({
    * @type {array|Beat}
    */
   beats: computed('numBeats', 'duration', function() {
-    let beats = [];
-    let numBeats = this.get('numBeats');
-    let existingBeats;
+    const bank = beatBank.get(this) || [];
+    const length = Math.max(0, Math.ceil(this.get('numBeats')));
+    const duration = this.get('duration');
 
-    if (beatBank.has(this)) {
-      existingBeats = beatBank.get(this);
-      numBeats = numBeats - existingBeats.length;
-    }
-
-    for (let i = 0; i < numBeats; i++) {
-      const beat = Beat.create({
-        duration: this.get('duration'),
+    bank.forEach((beat) => beat.set('duration', duration));
+    while (bank.length < length) {
+      bank.push(Beat.create({
+        duration,
         _parentPlayIn: this.playIn.bind(this),
-        _parentPlay: this.play.bind(this)
-      });
-
-      beats.push(beat);
+        _parentPlay: this.play.bind(this),
+      }));
     }
 
-    if (existingBeats) {
-      beats = existingBeats.concat(beats);
-    }
-
-    beatBank.set(this, beats);
-
-    return beats;
+    beatBank.set(this, bank);
+    return bank.slice(0, length);
   }),
 
   /**
