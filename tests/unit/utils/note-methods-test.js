@@ -55,6 +55,41 @@ module('Unit | Utility | note methods', function () {
     assert.ok(createOctavesWithNotes);
   });
 
+  test('partial and full pianos keep the original notes in pitch order', function (assert) {
+    const pitches = [
+      'C',
+      'Db',
+      'D',
+      'Eb',
+      'E',
+      'F',
+      'Gb',
+      'G',
+      'Ab',
+      'A',
+      'Bb',
+      'B',
+    ];
+    const piano = [];
+    for (let octave = 0; octave <= 8; octave++) {
+      pitches.forEach((name, index) => {
+        if ((octave > 0 || index >= 9) && (octave < 8 || index === 0)) {
+          piano.push(noteFactory(name[0], name[1], octave));
+        }
+      });
+    }
+    const [c, db, a] = ['C4', 'Db4', 'A4'].map((id) =>
+      piano.find((note) => note.get('identifier') === id)
+    );
+    const partial = sortNotes([a, c, db]);
+    assert.deepEqual(
+      partial.map((note) => note.get('identifier')),
+      ['C4', 'Db4', 'A4']
+    );
+    assert.strictEqual(partial[2], a);
+    assert.deepEqual(sortNotes(piano.slice().reverse()), piano);
+  });
+
   test('sortNotes works', function (assert) {
     assert.expect(1);
 

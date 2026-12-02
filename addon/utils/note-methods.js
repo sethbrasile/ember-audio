@@ -1,10 +1,18 @@
 import { A } from '@ember/array';
-import { arraySwap, flatten } from './array-methods';
+import { arraySwap } from './array-methods';
 
 /**
  * @public
  * @class utils
  */
+
+const semitones = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+function pitch(note) {
+  const accidental = note.get('accidental');
+  const offset = accidental === 'b' ? -1 : accidental === '#' ? 1 : 0;
+  return 12 * note.get('octave') + semitones[note.get('letter')] + offset;
+}
 
 /**
  * Sorts an array of {{#crossLink "Note"}}Notes{{/crossLink}} so that they are in the same order that they would
@@ -18,24 +26,7 @@ import { arraySwap, flatten } from './array-methods';
  * @return {array} Array of musically-sorted notes.
  */
 export function sortNotes(notes) {
-  // get octaves so that we can sort based on them
-  let sortedNotes = extractOctaves(notes);
-
-  // Each octave has tons of duplicates
-  sortedNotes = stripDuplicateOctaves(sortedNotes);
-
-  // Create array of arrays. Each inner array contains all the notes in an octave
-  sortedNotes = createOctavesWithNotes(sortedNotes);
-
-  // Sort the notes in each octave, alphabetically, flats before naturals
-  sortedNotes = octaveSort(sortedNotes);
-
-  // Determine last note of first octave, then for each octave, split at
-  // that note, then shift the beginning notes to the end
-  sortedNotes = octaveShift(sortedNotes);
-
-  // Flatten array of arrays into a flat array
-  return A(flatten(sortedNotes));
+  return A(notes.slice().sort((first, second) => pitch(first) - pitch(second)));
 }
 
 /**
