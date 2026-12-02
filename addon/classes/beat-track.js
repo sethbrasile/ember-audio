@@ -19,6 +19,26 @@ const beatBank = new WeakMap();
  * queue?
  */
 const BeatTrack = Sampler.extend({
+  init() {
+    this._super(...arguments);
+    this.addObserver('duration', this, '_updateBeatDurations', true);
+  },
+
+  willDestroy() {
+    this.removeObserver('duration', this, '_updateBeatDurations', true);
+    this._super(...arguments);
+  },
+
+  _updateBeatDurations() {
+    const bank = beatBank.get(this);
+    if (!bank) return;
+    const duration = this.get('duration');
+    bank.forEach((beat) => {
+      if (!beat.isDestroying && !beat.isDestroyed)
+        beat.set('duration', duration);
+    });
+  },
+
 
   /**
    * Determines the number of beats in a BeatTrack instance.
@@ -57,7 +77,6 @@ const BeatTrack = Sampler.extend({
     const length = Math.max(0, Math.ceil(this.get('numBeats')));
     const duration = this.get('duration');
 
-    bank.forEach((beat) => beat.set('duration', duration));
     while (bank.length < length) {
       bank.push(Beat.create({
         duration,

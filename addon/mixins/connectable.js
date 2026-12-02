@@ -17,22 +17,57 @@ function getLink(from, to) {
   }
   let link = targets.get(to);
   if (!link) {
-    link = { from, to, users: 0 };
+    link = { from, to, users: 0, disconnects: 0 };
     targets.set(to, link);
   }
   return link;
 }
 
+function disconnectLink(link) {
+  try {
+    link.from.disconnect(link.to, 0, 0);
+  } catch (error) {
+    // An app can disconnect the same link through the public AudioNode.
+    if (error.name !== 'InvalidAccessError') {
+      throw error;
+    }
+  }
+  link.connected = false;
+  link.disconnects++;
+}
+
+// Validate the physical connections before transferring any claims. A native
+// connect can reject a cross-context node partway through an otherwise valid
+// route. Roll back only outputs newly wired during this attempt.
+function connectLinks(links) {
+  // Let Web Audio report invalid native endpoints before touching any
+  // existing app wiring. Identical native connections coalesce, so rolling
+  // back a successful connect cannot distinguish an unregistered app wire.
+  links.forEach((hops, { from, to }) => {
+    if (
+      (from.context && to.context && to.context !== from.context) ||
+      from.numberOfOutputs === 0 ||
+      to.numberOfInputs === 0
+    ) {
+      from.connect(to);
+    }
+  });
+  const added = [];
+  try {
+    links.forEach((hops, link) => {
+      link.from.connect(link.to);
+      if (!link.connected) added.push(link);
+      link.connected = true;
+    });
+  } catch (error) {
+    added.forEach(disconnectLink);
+    throw error;
+  }
+}
+
 function releaseLink(link, disconnect) {
   if (disconnect && link.users === 1) {
-    try {
-      link.from.disconnect(link.to, 0, 0);
-    } catch (error) {
-      // An app can disconnect the same link through the public AudioNode.
-      if (error.name !== 'InvalidAccessError') {
-        throw error;
-      }
-    }
+    disconnectLink(link);
   } else if (disconnect) {
     // Another sound still uses the link. Remember the request so the link is
     // removed when that sound lets go after its Ember object is destroyed.
@@ -112,10 +147,12 @@ export default Mixin.create({
   _releaseWiredLinks() {
     this._releaseWhenSilent = false;
     if (this._wiredLinks) {
-      this._wiredLinks.forEach((count, link) =>
+      this._wiredLinks.forEach((hops, link) =>
         releaseLink(link, link.disconnectWanted)
       );
       this._wiredLinks.clear();
+      this._routes = [];
+      this._routeHops = [];
       this._currentRoute = null;
     }
   },
@@ -274,126 +311,180 @@ export default Mixin.create({
    * @param {boolean} forPlayback Prepare a new playback. Defaults to true.
    */
   wireConnections(forPlayback = true, playAt) {
-    const connections = currentRoute(this.get('connections'));
+    const connections = currentRoute(this.get('connections')).map(
+      (connection) => connection
+    );
     const now = this.get('audioContext.currentTime');
-    // Leave invalid start arguments to the source's native start method.
     const requested = Number(playAt);
     const onset = Number.isFinite(requested) ? Math.max(now, requested) : now;
-
-    if (!this._wiredLinks) {
-      this._wiredLinks = new Map();
-      this._configuredNodes = new WeakMap();
+    const routes = this._routes || [];
+    const candidates =
+      forPlayback || !routes.length
+        ? [{ route: { onset }, nodes: new Map() }].concat(routes)
+        : routes;
+    const configured = new Set();
+    routes.forEach(({ route, nodes }) => {
+      if (route.source) configured.add(route.source);
+      nodes.forEach((node) => configured.add(node));
+    });
+    const owners = new Map();
+    const hops = connections
+      .slice(1)
+      .map((to, i) => ({ from: connections[i], to }));
+    const saved = new Map(connections.map((c) => [c, c.node]));
+    try {
+      // Resolve the public route first. Older walks stop at its physical
+      // nodes, without creating or programming anything downstream.
+      const walks = candidates.map(({ route, nodes }, index) => {
+        const visited = new Map();
+        const links = new Map();
+        let parent;
+        let previous;
+        const pass = {
+          current: index === 0,
+          play: forPlayback && index === 0,
+          now,
+          configured,
+        };
+        for (let i = 0; i < connections.length; i++) {
+          const connection = connections[i];
+          if (!visited.has(connection)) {
+            visited.set(
+              connection,
+              this._resolveRouteNode(connection, route, nodes, pass)
+            );
+          }
+          const node = visited.get(connection);
+          if (i) {
+            const link = getLink(previous, node);
+            if (!links.has(link)) links.set(link, []);
+            links.get(link).push(hops[i - 1]);
+          }
+          const owner = owners.get(node);
+          if (owner && owner !== route) {
+            parent = owner;
+            break;
+          }
+          owners.set(node, route);
+          previous = node;
+        }
+        const cache = new Map(nodes);
+        visited.forEach((node, connection) => cache.set(connection, node));
+        return { route, nodes: cache, links, parent };
+      });
+      this._reconcileRouteLinks(walks, hops, true);
+    } catch (error) {
+      saved.forEach((node, connection) => {
+        connection.node = node;
+      });
+      throw error;
     }
 
-    const retired = new Map();
-    if (!forPlayback && this._voices) {
-      this._voices.forEach((route) => {
-        if (route && route !== this._currentRoute) {
-          this._wireRoute(connections, route, false, now, retired);
+    // Keep private nodes beyond a handover, including a still-ringing
+    // orphan. A removed connection otherwise leaves no cached instance.
+    const present = new Set(connections);
+    this._routes.forEach(({ nodes }) => {
+      nodes.forEach((node, connection) => {
+        if (!present.has(connection) && !this._tailLinks.has(node)) {
+          nodes.delete(connection);
         }
       });
-    }
-
-    // Resolve the public route last so Connection.node exposes its nodes.
-    // A mixin consumer can also wire an idle route without ever playing it.
-    const route = forPlayback || !this._currentRoute
-      ? { nodes: new Map(), onset }
-      : this._currentRoute;
-    const previous = this._currentRoute;
-    this._wireRoute(connections, route, forPlayback, now, retired);
-    this._currentRoute = route;
-    if (previous && previous !== route && !(this._voices && this._voices.get(previous.source) === previous)) {
-      previous.links.forEach((cutInput, link) => this._dropRouteLink(link, retired, cutInput));
-    }
-    this._releaseRetiredLinks(retired);
+    });
   },
 
-  _wireRoute(connections, route, forPlayback, now, retired) {
-    const nodes = new Map();
-    connections.forEach((connection) => {
-      const factory = connection.createdOnPlay && connection.createCommand &&
-        connection.source && !connection.path;
-      const perPlay = factory || (connection.createdOnPlay && connection.path);
-      const existing = connection === route.sourceConnection ? route.source : route.nodes.get(connection);
-      if (perPlay && existing) {
+  _resolveRouteNode(connection, route, nodes, pass) {
+    const perPlay =
+      connection.createdOnPlay &&
+      (connection.path || (connection.source && connection.createCommand));
+    const saved = connection.node;
+    const existing =
+      connection === route.sourceConnection
+        ? route.source
+        : perPlay && nodes.get(connection);
+    try {
+      if (existing) {
         connection.node = existing;
-      } else if (forPlayback || perPlay || !connection.node) {
+      } else if (pass.play || perPlay || !saved) {
         this._createNode(connection);
       }
       const node = connection.node;
-      const freshPrivate = factory && !existing;
-      const needsSetup = (!existing || !perPlay) && this._configuredNodes.get(connection) !== node;
-      if (forPlayback || freshPrivate || needsSetup) {
-        this._setAttrsOnNode(connection, forPlayback || freshPrivate
-          ? Math.max(now, route.onset) : now);
-        this._configuredNodes.set(connection, node);
+      if (pass.play || !pass.configured.has(node)) {
+        const onset =
+          pass.play || perPlay ? Math.max(route.onset, pass.now) : pass.now;
+        this._setAttrsOnNode(connection, onset);
+        pass.configured.add(node);
       }
-      nodes.set(connection, node);
-    });
-
-    // Resolve all nodes before taking any claims. A malformed Connection can
-    // throw during creation. Once resolved, each adjacent pair is a real edge.
-    const links = new Map();
-    let previous;
-    connections.forEach((connection) => {
-      if (previous) {
-        const from = nodes.get(previous);
-        const to = nodes.get(connection);
-        const link = getLink(from, to);
-        // A shared input must stop feeding a retired per-play effect. Its
-        // output stays connected so the effect can finish ringing.
-        const cutInput = !previous.createdOnPlay && connection.createdOnPlay;
-        // An app can disconnect a retained link via the public AudioNode.
-        from.connect(to);
-        if (!links.has(link) && !(route.links && route.links.has(link))) {
-          if (!this._wiredLinks.has(link)) {
-            link.users++;
-            link.disconnectWanted = false;
-          }
-          this._wiredLinks.set(link, (this._wiredLinks.get(link) || 0) + 1);
-        }
-        links.set(link, cutInput);
-      }
-      previous = connection;
-    });
-    if (forPlayback) {
-      route.sourceConnection = this.getConnection('audioSource');
-      route.source = nodes.get(route.sourceConnection);
+      return node;
+    } finally {
+      if (!pass.current) connection.node = saved;
     }
-    if (route.links) {
-      route.links.forEach((cutInput, link) => {
-        if (!links.has(link)) {
-          this._dropRouteLink(link, retired, true);
-        }
+  },
+
+  _reconcileRouteLinks(walks, adjacency, reconnect) {
+    // A stopped walk depends only on a newer route. Walk from oldest to
+    // newest to retain every transitive owner that a live voice still feeds.
+    const keep = new Set([walks[0].route]);
+    for (let i = walks.length - 1; i >= 0; i--) {
+      const { route, parent } = walks[i];
+      if (this._voices && this._voices.get(route.source) === route)
+        keep.add(route);
+      if (keep.has(route) && parent) keep.add(parent);
+    }
+    const retained = walks.filter(({ route }) => keep.has(route));
+
+    const next = new Map();
+    const touched = new Set();
+    retained.forEach(({ links }) => {
+      links.forEach((hops, link) => {
+        next.set(link, hops);
+        touched.add(link.from);
+        touched.add(link.to);
       });
-    }
-    route.nodes = nodes;
-    route.links = links;
-  },
+    });
 
-  // Several voice paths can share one sound's claim on a physical edge.
-  // Wait until every path has been reconciled before releasing that claim.
-  _dropRouteLink(link, retired, disconnect) {
-    const count = this._wiredLinks.get(link) - 1;
-    this._wiredLinks.set(link, count);
-    if (count === 0) {
-      retired.set(link, disconnect);
-    }
-  },
+    if (reconnect) connectLinks(next);
+    if (!this._tailLinks) this._tailLinks = new WeakMap();
+    const tails = this._tailLinks;
+    const previous = this._wiredLinks || new Map();
+    touched.forEach((node) => {
+      const outputs = tails.get(node);
+      if (!outputs) return;
+      outputs.forEach((disconnects, link) => {
+        // Another sound may have cut this tail and since wired the same
+        // two ports again. Its fresh output is independent of our old tail.
+        if (disconnects !== link.disconnects || next.has(link)) return;
+        if (link.users) link.disconnectWanted = true;
+        else disconnectLink(link);
+      });
+      tails.delete(node);
+    });
 
-  _releaseRetiredLinks(retired) {
-    retired.forEach((disconnect, link) => {
-      if (this._wiredLinks.get(link) === 0) {
-        releaseLink(link, disconnect || link.disconnectWanted);
-        this._wiredLinks.delete(link);
+    next.forEach((hops, link) => {
+      if (!previous.has(link)) {
+        link.users++;
+        link.disconnectWanted = false;
       }
     });
-  },
-
-  _retireVoiceRoute(route) {
-    const retired = new Map();
-    route.links.forEach((cutInput, link) => this._dropRouteLink(link, retired, cutInput));
-    this._releaseRetiredLinks(retired);
+    previous.forEach((hops, link) => {
+      if (next.has(link)) return;
+      // One physical edge may represent several adjacent Connection pairs
+      // in a feedback path. Any removed hop requests the disconnect.
+      const cut =
+        touched.has(link.from) ||
+        hops.some(
+          (old) =>
+            !adjacency.some((hop) => hop.from === old.from && hop.to === old.to)
+        );
+      if (!cut && !(link.disconnectWanted && link.users === 1)) {
+        if (!tails.has(link.from)) tails.set(link.from, new Map());
+        tails.get(link.from).set(link, link.disconnects);
+      }
+      releaseLink(link, cut || link.disconnectWanted);
+    });
+    this._wiredLinks = next;
+    this._routes = retained;
+    this._currentRoute = walks[0].route;
+    this._routeHops = adjacency;
   },
 
   /**
