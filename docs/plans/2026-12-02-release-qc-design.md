@@ -92,7 +92,7 @@ Master uses Node 18.20.4, npm run test:ember, npx eslint . and npx ember try:eac
 
 ## Re-review addendum, 2026-12-02 · fic and agl reopened
 
-A re-review of the QC candidates (beta `6458315`, stable `d778def`) reopened fic and agl. The "closed" rows for those two beads in reviews/qc-cycle-summary-2026-12-02.md are superseded by this section. The other twelve findings stay closed. The ll5 envelope decisions and the Dec 1 voice-ownership decisions stand unchanged. Seth approved every decision below on Dec 2.
+A re-review of the QC candidates (beta `6458315`, stable `d778def`) reopened fic and agl. The "closed" rows for those two beads in reviews/qc-cycle-summary-2026-12-02.md are superseded by this section. The other twelve findings stay closed. The ll5 envelope decisions and the Dec 1 voice-ownership decisions stand unchanged. Seth approved the decisions below on Dec 2. An independent Codex review (gpt-6.2-astra, xhigh) then tightened how they are stated; the decisions themselves did not change.
 
 Probe tests and their measured results are in reviews/probes/2026-12-02-fic-agl/ on this branch.
 
@@ -107,81 +107,91 @@ Measured in Chrome on Ember 4.10, with constant-one sources and the route source
 | Per-play gain inserted after the shared gain at frame 1024 while two voices play, read at 2048 | 2 | 4 |
 | Control: the per-play gain placed before the shared gain, two plays | 1, 2, 2 | 1, 2, 2 |
 
-The plays do not need to overlap. Two queued hits are enough, because both are wired when they are scheduled.
+The plays do not need to overlap. Two queued hits are enough, because both are wired when they are scheduled. Stable was not rendered separately; its route accounting is the same code.
 
-**Cause.** In beta addon/mixins/connectable.js, `wireConnections` keeps every link of a previous route that still has a voice (:307-315), `_wireRoute` allocates a per-play node for every voice during an edit (:334), and it connects every adjacent pair of every route (:365). A shared node carries the mix of all the sound's voices. Each voice's route then connects that shared node to its own per-play node, so the mix is copied once per voice. Stable has the same code (:303-306, :321, :347). Master and origin/v1 avoid this on replay by cutting the shared → per-play input with `releaseLink(link, !replacedSources.has(link.from))`.
+**Cause.** In beta addon/mixins/connectable.js, `wireConnections` keeps every link of a previous route that still has a voice (:307-315). During an edit, `_wireRoute` creates or resolves a node for every voice at each per-play connection (:334). It then connects every adjacent pair of every route (:365). A shared node carries the mix of all the sound's voices, and each voice's route connects that node to its own per-play node, so the mix is copied once per voice. Stable has the same accounting (:305-306, :321, :347). Master and origin/v1 avoid this on replay: a link from a node that persists into a node the play replaced is disconnected (`releaseLink(link, !replacedSources.has(link.from))`).
 
-**Why the rule below is the only one available.** Past the first shared node there is one mixed signal. A per-play node placed after it can only process the mix, never one voice. Exactly one path may carry the mix out of each shared node. The only open choice is when the mix moves to a newer node, and that is decision (a).
+**Why the rule below is the only one available.** Past a node that carries more than one voice there is one mixed signal. A per-play node placed after it can only process the mix, never one voice. Exactly one path may carry the mix onward. The only open choice is when the mix moves to a newer node, and that is decision (a).
 
 #### Decisions
 
-- **(a) The newest scheduled play owns the mix. No onset-timed gate.** The handover happens when `play`, `playIn` or `playAt` is called, as on master and v1. In a queued run through an envelope placed after a shared node, each earlier hit passes through the newest hit's node, which sits at its resting values until its own onset. No release has done better: before the ll5 fix, every queued envelope ran at schedule time. A gate would need hidden gain nodes and a second scheduling state machine that handles out-of-order scheduling, a stop before onset and route edits. Per-hit shaping has a supported place that needs none of this: before the first shared node.
-- **(b) An older voice does not get its node back.** The current route stays wired after its own source ends or is stopped. It is retired only by the next play. An older voice therefore keeps sounding through the current route's nodes, and nothing goes silent. Moving the mix back would be an audible jump onto automation that has already run out. Master never restored it either.
-- **(c) Alternating chains follow the same rule at every shared node.** An older voice's route ends at its first shared node. Everything after that belongs to the current route only.
-- **(d) An edit reconciles each older voice's private part only.** Only the current route allocates per-play nodes past the first shared node. The two prefix-change cases are defined under "Route edits".
+- **(a) The newest scheduled play owns the mix. No onset-timed gate.** The handover happens when `play`, `playIn` or `playAt` is called, as on master and v1. In a queued run through an envelope placed after a shared node, each earlier hit passes through the newest hit's node and hears that node's own automation timeline, which is anchored at the newest onset. No release has done better: before the ll5 fix, every queued envelope ran at schedule time. A gate would need hidden gain nodes and a second scheduling state machine that handles out-of-order scheduling, a stop before onset and route edits. Per-hit shaping has a supported place that needs none of this: before the first shared node.
+- **(b) An older voice does not get its node back.** A route's onward links stay in place after its own source ends, for as long as another voice still feeds them. Moving the mix back would be an audible jump onto automation that has already run. Master never restored it either. The older voice keeps flowing; the newest node's envelope may still shape or mute it.
+- **(c) Alternating chains follow the same rule at every node.**
+- **(d) An edit reconciles every route with the same rule.** No route creates a node past the point where a newer route takes over.
 - **(e) Link accounting, destroyed-sound claims and onset anchoring keep their rules.** See "Interactions".
 - **(f) Stable gets the same rule and the same tests.** See "Stable parity".
 
 #### The routing rule
 
-Terms. A *route* is the record one play keeps: its source, its nodes and the links it claims. The *current route* is the route wired by the most recent call that prepared a play (`wireConnections(true)`), or the idle route before any play. It is the newest scheduled play, whatever its onset. An *older route* is any other route whose source has started and has not ended.
+**Terms.**
 
-**Invariant.** When more than one of a sound's routes uses a node, only the current route holds links that leave that node.
+- A *route* is the record one prepared play keeps: its source, the node it uses for each connection, its onset and the links it claims. Routes are ordered by when they were prepared. That is scheduling order, whatever the onsets.
+- The *current route* is the most recently prepared one, or the idle route before any play.
+- A route is *live* while its source has started and has not ended.
+- A route's *path* is the connection list resolved to that route's nodes. The route's started source stands in for its own source connection only. If that connection is removed or replaced, the path starts at whatever is first in the list. This keeps the candidates' behaviour and the existing witness in tests/unit/play-routing-test.js ("replacing the source removes the old voices until their source connection is restored").
 
-**Prefix.** An older route keeps a *private prefix*: its source, then each following node that belongs to that route alone, then the first node it shares with the current route. It claims the links between those nodes, including the link into the shared node, and nothing after it.
+**Invariant.** Among the links this sound claims, each node has at most one outgoing link. It belongs to the newest route whose path uses that node.
 
-- Decide "shares with the current route" by node identity: the older route's node for a connection is the same object as the current route's node for that connection.
-- A factory connection (`createdOnPlay`, `source`, `createCommand`, no `path`) never shares. A connection that is not `createdOnPlay` always shares. A `createdOnPlay` connection with a `path` shares when the path resolved to the same node.
-- If the source connection itself is shared, the older route claims nothing.
-- If no node is shared, the prefix is the whole route.
-- Use this one test for allocating nodes and for classifying links. The candidates use the `perPlay` test at :327 for one and the `createdOnPlay` flags at :363 for the other.
+Identity is by node object, never by Connection or by flags. Two Connections that resolve to one node, a supplied node marked `createdOnPlay`, a `path` that returns the same node twice and a `createCommand` that returns a cached node are all covered by this. The guarantee covers the links this sound claims. If the app or another sound connects a shared bus somewhere else as well, both outputs carry the bus mix, as they should.
 
-**Orphaned nodes.** A per-play node an older route holds past its prefix is *orphaned*. For an orphaned node:
+**Reconciliation.** One procedure runs at every play and every edit.
 
-- Disconnect every link into it from a node that still carries live signal: a shared node, or a node still in the route's prefix.
-- Release links between orphaned nodes, and from an orphaned node onward, without disconnecting them, so a delay or reverb finishes ringing. This is what the `cutInput` comment at :361 describes.
-- The route remembers the orphaned node and the output link it left connected. See "Route edits" for when it is used again.
+1. Resolve the current route's nodes first. A play creates fresh per-play nodes and applies the play settings to every node on the path, shared parameters included, as the candidates do. An edit reuses the route's nodes.
+2. Visit the routes newest first: the current route, then every other kept route in order. Keep a set of *decided* nodes, the nodes whose outgoing link has been assigned in this pass.
+3. Walk each route along its path. At each hop, if the upstream node is already decided, stop: a newer route carries the signal from there. Otherwise resolve the downstream node for this route, claim the link and mark the upstream node decided.
+4. Resolve an older route's downstream node in this order: the node the route already holds for that connection, including one it kept as an orphan (see "Tail links"); otherwise the connection's standing node, when the connection is not `createdOnPlay`; otherwise create or resolve one as `_createNode` does. Apply automation only when no route already uses that node, anchored at the later of the route's onset and the edit time. This is the existing fic rule.
+5. A route never resolves a node past the hop where it stopped.
+6. When the procedure returns, every `Connection.node` is the current route's node.
+7. After the pass, each claimed link has exactly one route holding it.
 
-**On a play.**
+For the common routes (factory per-play nodes and shared nodes) this reduces to: an older voice keeps its source, the per-play nodes that follow it, and the link into its first shared node. Everything past that node belongs to the current route.
 
-1. Wire the new current route in full, as today: fresh per-play nodes, automation anchored at its onset, every adjacent pair connected and claimed.
-2. Trim every other route to its prefix. This includes the previous current route. Apply the orphan rule to what it drops.
-3. A previous current route with no unfinished voice (its source ended, could not be tracked, or never started) is retired as today: its shared → per-play inputs are cut and its other links are released without disconnecting.
-4. Release dropped links only after every route has been reconciled, through the existing deferred release (`_dropRouteLink`, `_releaseRetiredLinks`). A link the current route also holds then survives. Disconnect a released link when any route that dropped it asked for a disconnect, independent of the order the routes were visited.
+**Dropped links.** A link a route held before the pass and no route holds after it is dropped. Decide what to do with it after the whole pass:
 
-**When a voice ends.**
+- *The edit removed the hop*: the two connections are no longer adjacent in the list. Disconnect it, as edits do today. Removing an effect still cuts that effect at once.
+- *The hop is still in the list and the upstream node is still on some route's claimed links.* Disconnect it. This is the cut of a live node's input into a node that was left behind, the case the `cutInput` comment at :361 describes.
+- *The hop is still in the list and the upstream node is on no claimed link.* Release the claim and leave the link connected as a *tail link*, so a delay or reverb finishes ringing.
 
-- An older route releases its prefix links without disconnecting and forgets its orphaned nodes.
-- The current route stays wired and claimed. Its onset resets to zero as today, so a per-play node inserted later is anchored at the edit time.
-- A destroyed sound follows the Dec 1 rule unchanged.
+**Kept routes.** After each pass and each `ended` event, release every route that is not current, is not live, and that no live route depends on. A live route depends on a route when its walk stopped at a node that route decided, directly or through another kept route. With factory and shared nodes only, nothing ever depends on an ended older route, and it is released as soon as its source ends. The current route is always kept until the next play, and its onset resets to zero when its source ends, as today.
 
-**Never** restart or re-time a source, and never replay automation on a node a route already holds.
+Releasing a route drops its links under the rules above. A source that could not be tracked is never live, so the next play releases its route: the link from its source into the shared node stays connected as a tail link and the source keeps sounding, as on master. Later edits cannot reach it. That is the approved fallback.
 
-#### Route edits
+**Tail links.** A node left behind with its output connected is an *orphan*. Keep a record of tail links by upstream node, in a WeakMap so it outlives the route and costs nothing once the node is collected. A route keeps its own orphaned nodes while it is kept.
 
-For the current route, an edit behaves as it does on the candidates. For each older route, against the new connection list:
+- Before any route's claimed links touch a node again, disconnect that node's tail links, except one that is about to be claimed. This applies whichever route returns to the node, and whichever Connection resolves to it.
+- A tail link holds no claim. Cleaning one up changes no count. Disconnect it only when `link.users` is zero, so a link another sound claims is left alone. Claiming it again simply removes it from the record.
+- A tail link is never re-routed. If an edit removes the node a tail feeds, that tail ends.
+- An effect is assumed to decay once its input is cut. One that produces output from silence, such as a WaveShaper whose curve maps zero to a nonzero value, keeps sounding until its node is collected. Master behaves the same way. This cycle does not change it.
 
-1. Work out the new prefix with the identity test above.
-2. Reuse the route's source and the per-play nodes it already holds for connections in the prefix.
-3. Allocate a per-play node only for a prefix connection the route holds no node for. Anchor its automation at the later of the route's onset and the edit time. This is the existing fic rule.
-4. Never allocate a node for a connection past the first shared node. This removes the multiplication in the edit probe.
-5. Connect and claim the prefix links. Disconnect links for hops the edit removed or replaced, as edits do today.
+**Release accounting.** The candidates' `_dropRouteLink` records a disconnect request only on the drop that reaches zero, so the result depends on visiting order. Specify three separate operations instead:
 
-Two cases move the end of the prefix:
+1. Every drop in a pass adds its disconnect request to that link's request for the pass (a logical OR).
+2. At the end of the pass, each link no route holds releases the sound's claim exactly once: `releaseLink(link, requested || link.disconnectWanted)`.
+3. Tail cleanup, as above, touches neither `_wiredLinks` nor `link.users`.
 
-- **A shared node is inserted ahead of a private node** (`[source, P, S]` becomes `[source, M, P, S]`). The prefix shrinks to source → M. The route's P is orphaned: source → P is disconnected, because leaving it would bypass M, and P → S stays connected for its tail. The voice now passes through the current route's P.
-- **The first shared node is removed** (`[source, S1, P, S2]` becomes `[source, P, S2]`). The prefix grows over P. If the route holds an orphaned node for P, it takes that node back with its automation untouched. Before reconnecting it, disconnect the node's remembered output link if the new prefix does not use that link, so the voice cannot leak into a node that has left the route. If the route never held a node for P, rule 3 applies.
+**A play whose native `start` throws.** The prepared route is already current and the other routes are already reconciled. Keep it as an unvoiced current route, keep the previous stop target, and reset the route's onset to zero so a later insertion anchors at the edit time. Older voices continue through it. Nothing is restored. This matches master apart from the onset reset.
 
-An edit made after the current route's source has ended, while older voices still sound, follows the same steps.
+**Automation.** A play programs its nodes as today, including the shared parameters whose merged timeline the ll5 section approved. An edit, a handover and taking back an orphan never replay automation on a node that is already in use. Never restart or re-time a source.
+
+#### Worked cases
+
+`S` is shared, `P` is a factory per-play node, subscripts name the play.
+
+- **Replay.** `[source, S, P, out]`, plays A then B. B claims every hop. A claims source_A → S and stops at S. The link S → P_A is dropped with S still in use, so it is disconnected. P_A → out becomes a tail link. Output is the plain sum.
+- **The newest voice ends first.** B's route is current and stays. A keeps sounding through P_B.
+- **Alternating chain.** `[source, P1, S1, P2, S2, P3, out]`. A keeps source_A → P1_A → S1. S1 → P2_A and S2 → P3_A are disconnected. P2_A → S2 and P3_A → out become tail links.
+- **Per-play node inserted after the shared node** while A and B play. Only B's walk reaches the new connection. A stops at S and creates nothing.
+- **Shared node M inserted ahead of a private node.** `[source, P, S]` becomes `[source, M, P, S]`. A now claims source_A → M and stops. source_A → P_A is a removed hop and is disconnected, so nothing bypasses M. P_A → S becomes a tail link and P_A is A's orphan.
+- **First shared node removed.** `[source, S1, P, S2]` becomes `[source, P, S2]`. A's walk now reaches P and takes back its orphan P_A with its automation untouched. Its old output link is cleaned up first if the new path does not use it. A route that never held a node for P gets a fresh one under step 4.
+- **A path whose node changes.** `[source, X, P, out]` where X is `createdOnPlay` with a `path`. Plays A and B resolve X to U, play C resolves it to V. C claims its whole path. B claims source_B → U → P_B → out. A claims source_A → U and stops. If B ends before A, B's route is kept because A depends on it, and A keeps sounding through P_B.
 
 #### Interactions
 
-- **Link accounting.** `_wiredLinks` still counts how many of the sound's routes hold a link, and `link.users` still counts sounds. Older routes now hold fewer links. A cut on a shared → per-play link releases with `disconnect` set. With one user it disconnects at once. With more it sets `disconnectWanted`, as the Dec 1 design specifies.
-- **Destroyed sounds (ivi).** Unchanged. A destroyed sound no longer plays or observes edits, so the rule never runs for it. Its current route's claims carry its older voices past the first shared node until the last voice ends, and the release then honors `disconnectWanted`.
-- **Sources that cannot report their end.** They are not in the voice registry, so the next play retires their route under step 3. The old source keeps flowing into the shared node. This matches master.
-- **A play whose native `start` throws.** The route is already current and older routes are already trimmed. Older voices continue through the new route's nodes. Nothing is restored. The next play retires the unvoiced route. This matches master.
-- **Onset anchoring (ll5).** The rule adds and removes links only. A node's automation is still installed once, when a route allocates it. After a replay, a voice downstream of a shared node hears the current route's per-play node, whose automation is anchored at the current route's onset.
-- **`stop`.** Still targets the last started source.
+- **Link accounting across sounds.** `link.users` still counts sounds, and `disconnectWanted` keeps its Dec 1 meaning. A cut releases with a disconnect request. With one user it disconnects at once. With more it sets `disconnectWanted`.
+- **Destroyed sounds (ivi).** Unchanged. A destroyed sound no longer plays or observes edits, so no pass runs for it. While it drains, an `ended` event releases nothing until the last voice ends. The final release then gives up each claimed link once and honors `disconnectWanted`. The candidates already order this correctly; keep that order.
+- **Onset anchoring (ll5).** The rule adds and removes links only. A voice downstream of a shared node hears the newest route's nodes and their automation.
+- **`stop`.** Still targets the last successfully started source.
 
 #### Documentation
 
@@ -193,22 +203,27 @@ Stable's README has no recipe section and needs no change. The multiplication ne
 
 #### Tests
 
-Use real offline rendering and constant-one sources. Expected values marked *derived* were worked out from the rule and have not been rendered. Confirm each against a native Web Audio graph built by hand before relying on it. Every new test must fail on the candidate it replaces (beta `6458315`, stable `d778def`).
+Use real offline rendering and constant-one sources unless a test says otherwise. Expected values marked *derived* were worked out from the rule and Web Audio semantics, checked by the independent reviewer, and have not been rendered. Confirm each against a hand-built native graph. Tests marked **witness** must fail on the candidate they replace (beta `6458315`, stable `d778def`). Tests marked **control** pass today and must keep passing.
 
-1. **The four probes**, as named tests: two plays, three plays, the insert during playback, and the control. Expected values are the master column of the table above.
-2. **A queued pair that never overlaps.** Route source → shared gain → per-play gain → output, with the per-play gain resting at 1 and stepping to 0.5 at its onset. Hit A sounds for frames 0 to 512 and hit B for 1024 to 1536, both scheduled before rendering. Expect 1, 0, 0.5 at frames 256, 768 and 1280 (*derived*; the candidates double the first and third). This pins decision (a): A is heard through B's node at rest.
-3. **The same pair with the per-play gain before the shared gain.** Expect 0.5, 0, 0.5 (*derived*). This is the README recipe.
-4. **Per-play → shared → per-play.** Route source → P1 → shared gain → P2 → output. P1 steps from 1 to 0.5 at 1024 frames after its onset. P2 rests at 1. Plays at frames 0 and 512. Expect 1, 2, 1.5, 1 at frames 256, 768, 1280 and 1792 (*derived*; the candidates render double). Each voice keeps its own P1 and nothing multiplies at P2.
-5. **The newest voice ends first.** Shared gain → per-play gain. A long voice at frame 0 and a second voice from 512 to 1024. Expect 1, 2, 1 at frames 256, 768 and 2048 (*derived*). The older voice stays audible and is not doubled.
-6. **A tail survives the handover.** Shared gain → per-play delay of 1024 frames. Play a 128-frame burst at frame 0, suspend at 512, schedule a second play for a later frame, resume. Expect the first burst out of the first delay at frames 1024 to 1152. Skip where the engine cannot suspend an offline render.
-7. **A shared mute inserted ahead of a private node** while two voices play. Expect silence from both voices after the edit, and the original level again after the mute is removed.
-8. **The first shared node removed** from source → S1 → per-play envelope → S2 while two voices play. Expect no doubling, and no envelope replayed on the older voice.
-9. **Destroy with this topology.** Two voices through shared gain → per-play gain, destroy the sound, expect the Dec 1 witnesses to hold: both voices are heard to their ends and a link another sound removed is disconnected afterward.
-10. **Everything already passing still passes**, in particular the fic render checks earlier in this document, the ll5 renders, and the re-claim and teardown witnesses.
+Where a test needs a different level per play, give the per-play gain an `onPlaySetAttrsOnNode` entry that reads a property of the sound, and change that property between plays. Where a test waits for an `ended` event, suspend the render after the stop, await the event, then resume, as the Dec 1 tests do. Skip a suspend-dependent test where the engine cannot suspend an offline render.
+
+1. **The probes.** Two plays, three plays and the insert during playback are witnesses with the master column above as expected values. The per-play-before-shared probe is a control.
+2. **Witness: a queued pair that never overlaps.** Route source → shared gain → per-play gain → output. The per-play gain has an intrinsic value of 1 and a step to 0.5 at its onset. Hit A sounds for frames 0 to 512 and hit B for 1024 to 1536, both scheduled before rendering. Expect 1, 0, 0.5 at frames 256, 768 and 1280 (*derived*). Frame 256 is the deterministic witness: the candidates render 1.5 there. This pins decision (a): A is heard through B's node before B's step.
+3. **Control: the same pair with the per-play gain before the shared gain.** Expect 0.5, 0, 0.5 (*derived*). This is the README recipe.
+4. **Witness: per-play → shared → per-play.** Route source → P1 → shared gain → P2 → output. P1 steps from 1 to 0.5 at 1024 frames after its onset. P2 stays at 1. Plays at frames 0 and 512, both lasting past frame 1792. Expect 1, 2, 1.5, 1 at frames 256, 768, 1280 and 1792 (*derived*; the candidates render 2, 4, 3, 2).
+5. **Witness: the newest voice ends first.** Shared gain → per-play gain with a level of 0.25 for play A and 0.5 for play B. A is long and starts at frame 0. B runs from 512 to 1024. Both are scheduled before rendering. Suspend after 1024, await B's `ended`, resume. Expect 0.5, 1, 0.5 at frames 256, 768 and 2048 (*derived*). A hand-back to A's node would give 0.25 at the end. The candidates render 0.75 at frame 256.
+6. **Witness: a tail survives the handover and nothing doubles.** Shared gain → per-play delay of 1024 frames. Buffer: 128 frames of ones, then silence to the end, so A's source stays live. Play at frame 0, suspend at 512, schedule B at frame 2048, resume. Expect A's burst at frames 1024 to 1151 at level 1 and B's burst at 3072 to 3199 at level 1 (*derived*). The candidates send B's burst through both delays.
+7. **Witness: a shared gain inserted ahead of a private node.** Route source → per-play gain → shared gain → output, two unit voices sounding. Insert a shared gain of 0.5 at index 1, then remove it. Expect 2 before, 1 while it is in, 2 after (*derived*). A bypass or a doubled branch both raise the middle value.
+8. **Witness: the first shared node removed.** Route source → S1 → per-play gain → S2 → output, with per-play levels 0.25 for A and 0.5 for B. Sample before the edit: expect 1 (*derived*; the candidates render 1.5). Remove S1. Expect 0.75 (*derived*): A has its own node back at 0.25. A fresh node for A would read the current level and give 1.
+9. **Witness: a path whose node changes.** The U, U, V case above, with a per-play gain after X at levels 0.25, 0.5 and 1 for A, B and C. With all three sounding expect 2 (*derived*; the candidates render 2.5). Stop B, await its `ended`, and expect 1.5 while A and C sound.
+10. **Witness: a stale tail link.** Route source → shared gain → X → output, where X is `createdOnPlay` with a `path`. Play A with the path at node X1 and B with the path at X2. Let A end and await its `ended`. Insert a shared mute between X and the output. Point the path back at X1 and play C. Expect silence: the old X1 → output link must not carry C.
+11. **Witness: destroy with this topology.** Two voices through shared gain → per-play gain into a bus that a second sound also routes to the destination, with an independent probe source on the bus. Destroy the first sound and remove the second sound's destination. Assert the exact summed level while the voices sound, and silence from the probe after the last voice ends.
+12. **Control: a failed start.** A route whose source connection supplies one native source node. The second play's `start` throws. Expect the first voice still audible at its level, `stop` still reaching it, and a per-play node inserted afterwards anchored at the edit time.
+13. **Control: everything already passing still passes**, in particular the fic render checks earlier in this document, the ll5 renders, the source-replacement witness and the re-claim and teardown witnesses.
 
 #### Stable parity
 
-Stable's routing code differs from beta's only in formatting, so the same change applies with stable's line numbers. Stable builds with Ember CLI 3.8 and ember-cli-babel 7.4 on Node 8.17.0: use only syntax the file already uses. Stable's gate (scripts/checked-run.sh) counts the tests declared in tests/unit and requires that many unit passes, so new tests go in tests/unit and are written as plain `test(` calls. Run `scripts/test-ember.sh` with no argument, then with `2.18` and `3.24`.
+Stable's route accounting is the same code as beta's with different formatting, so the same change applies with stable's line numbers. Its automation helper differs slightly (no zero fallback on a missing offset) and is not part of this change. Stable builds with Ember CLI 3.8 and ember-cli-babel 7.4 on Node 8.17.0: use only syntax the file already uses. Stable's gate (scripts/checked-run.sh) counts `test(` declarations in tests/unit and requires that many passing results labeled `Unit |`. New tests go in tests/unit, in a module whose name starts with `Unit | `, as plain `test(` calls. Run `scripts/test-ember.sh` with no argument, then with `2.18` and `3.24`.
 
 ### agl · existing Beats miss a duration change until `beats` is read again · both lines · low
 
@@ -216,23 +231,27 @@ A Beat picks up a new track duration only inside the `beats` getter (beta addon/
 
 **Fix.**
 
-- In `init`, after `_super`, add a synchronous observer on `duration`, following addon/mixins/connectable.js:84: `this.addObserver('duration', this, '<handler>', true)`. Remove it in `willDestroy` with the same arguments, then call `_super`.
+- In `init`, after `_super`, add a synchronous observer on `duration`, following addon/mixins/connectable.js:84: `this.addObserver('duration', this, '<handler>', true)`. Remove it in `willDestroy` with the same arguments, then call `_super`. Sampler's own init hook only sets up `sounds`, so the order is safe.
 - The handler sets the track's current duration on every Beat in the track's bank: visible steps and hidden ones. It does nothing when the bank does not exist yet. It skips a Beat that is destroying or destroyed.
-- Remove the write from the `beats` getter. The getter still creates new Beats with the current duration. Keep the dependent keys as they are, so `beats` recomputes on the same changes in every Ember version.
-- Pulses already scheduled keep their timers.
+- Remove the write from the `beats` getter. The getter still creates new Beats with the current duration. Keep each line's dependent keys as they are.
 
-One narrow consequence: an app that sets `duration` on a single Beat directly used to have it overwritten by any recompute of `beats`, including a change to `numBeats`. It is now overwritten only when the track's duration changes.
+**What changes for an app.**
 
-**Why the observer is synchronous in every supported version.** The `sync` argument to `addObserver` arrived in Ember 3.13. From 3.13 on, passing `true` forces a synchronous observer whatever the app's `_DEFAULT_ASYNC_OBSERVERS` setting is. Before 3.13, `addObserver` takes four arguments, ignores the fifth, and every observer is synchronous. The installed sources confirm both signatures (3.28.12 on beta, 3.8.0-beta.1 on stable). Inside `setProperties`, the observer fires when the batch ends, which is still before the next statement. This is reasoning from source plus the existing connections observer, which already passes in every scenario. The fix session must confirm it with the tests below in each scenario.
+- A reset timer that is already armed keeps its deadline. A pulse scheduled with `playIn` whose onset has not arrived reads the duration when the onset arrives, so it uses the new value.
+- An app that sets `duration` on one Beat directly used to have it overwritten by any recompute of `beats`, such as a change to `numBeats`. It is now overwritten only when the track's duration changes.
+- Inside a batch of property changes, the push happens when the outermost batch ends. After a standalone `setProperties` returns, held beats are current.
+- Like the connections observer every sound already has, a synchronous observer on Ember 3.13 and later keeps its object reachable until the object is destroyed. Removing a track from the audio service only deletes the register entry. A track the app is finished with should be destroyed. Record this; no code or README change in this cycle.
+
+**Why the observer is synchronous in every supported version.** From Ember 3.13 on, the fourth argument `true` to the instance method forces a synchronous observer whatever the app's `_DEFAULT_ASYNC_OBSERVERS` setting is. Before 3.13 the instance method takes three arguments, ignores the fourth, and every observer is synchronous. The installed sources agree (3.28.12 on beta, 3.8.0-beta.1 on stable), and the existing connections observer already passes in every scenario. This is reasoning from source. The fix session confirms it with the tests below in each scenario.
 
 **Tests.**
 
-1. A held beat reads 35 on the line after `set('duration', 35)`, without reading `beats` again (the probe).
-2. Shrink eight to four, keep a reference to a hidden step, set duration to 35: the hidden Beat reads 35 before regrowth and after it. New steps created by growing read 35.
-3. `set('duration', 35)` then `playIn` on a held beat on the next line: the indicator resets after 35 ms, measured the way the existing Beat timer tests measure it.
-4. `setProperties({ duration: 35, numBeats: 6 })`: all six read 35 on the next line.
-5. A destroyed Beat in the bank does not raise, and a destroyed track no longer pushes.
-6. Beta only: a rendering test in which `{{this.first.duration}}` appears before `{{#each this.track.beats}}` shows 35 after the change (the render probe). Stable has no rendering tests; do not add a rendering harness there.
+1. **Witness.** A held beat reads 35 on the line after `set('duration', 35)`, without reading `beats` again (the probe).
+2. **Witness.** Shrink eight to four while holding a reference to a hidden step, then set duration to 35. The held hidden Beat reads 35 before regrowth. After regrowth, restored and newly created steps read 35.
+3. **Witness.** `set('duration', 35)` then `playIn` on a held beat. Capture the delays passed to `_scheduleIndicator`, or drive a controlled clock, and assert the reset is armed at 35. The existing timer tests only wait for the indicator to clear, which 100 would also satisfy.
+4. **Witness.** Hold the existing beats, call `setProperties({ duration: 35, numBeats: 6 })`, and read the held beats before reading `beats`. They read 35. Then read `beats`: six entries, all 35.
+5. **Control.** With one Beat in the bank destroyed, a duration change still reaches a live sibling and raises nothing. After the track is destroyed its observer is gone; show that without setting a property on the destroyed track.
+6. **Witness, beta only.** A rendering test in which `{{this.first.duration}}` appears before `{{#each this.track.beats}}` shows 35 after the change (the render probe). Stable has no rendering tests; do not add a rendering harness there.
 7. Run the suite across beta's range (ember-try 3.8 to 4.12 plus classic) and stable's range (2.18, locked 3.8, and 3.24 with sync and async observers).
 
 Changelogs: beta's existing agl entry stays accurate. Wording on stable is optional.
