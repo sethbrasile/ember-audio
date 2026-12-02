@@ -67,7 +67,12 @@ const Track = Sound.extend({
    */
   play() {
     this._super();
-    this.getNodeFrom('audioSource').onended = () => this.stop();
+    // The source can end after this object is destroyed.
+    this.getNodeFrom('audioSource').onended = () => {
+      if (!this.isDestroying && !this.isDestroyed) {
+        this.stop();
+      }
+    };
     this._trackPlayPosition();
   },
 
@@ -118,7 +123,7 @@ const Track = Sound.extend({
     const startedPlayingAt = this.get('_startedPlayingAt');
 
     const animate = () => {
-      if (this.get('isPlaying')) {
+      if (this.get('isPlaying') && !this.isDestroying && !this.isDestroyed) {
         this.set('startOffset', startOffset + ctx.currentTime - startedPlayingAt);
         requestAnimationFrame(animate);
       }
