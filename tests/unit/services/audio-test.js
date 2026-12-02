@@ -1,7 +1,8 @@
 import { module, test } from 'qunit';
 import { setupTest } from 'ember-qunit';
 import { Promise as RSVPPromise } from 'rsvp';
-import { schedule } from '@ember/runloop';
+import { run, schedule } from '@ember/runloop';
+import { getApplication } from '@ember/test-helpers';
 import wav, { base64 } from '../../helpers/wav';
 
 const SOUNDFONT = [
@@ -14,8 +15,6 @@ const SOUNDFONT = [
   '}'
 ].join('\n');
 
-// The service is a singleton that keeps what it loads, so every test uses its
-// own names.
 module('Unit | Service | audio', function(hooks) {
   setupTest(hooks);
 
@@ -51,6 +50,31 @@ module('Unit | Service | audio', function(hooks) {
     let service = this.owner.lookup('service:audio');
     assert.ok(service);
     assert.ok(service.get('audioContext'), 'it has an audio context');
+  });
+
+  test('separate owners keep independent registers for the same names', async function (assert) {
+    assert.expect(10);
+    const first = this.owner.lookup('service:audio');
+    const owner = getApplication().buildInstance();
+    try {
+      await owner.boot({ shouldRender: false });
+      const second = owner.lookup('service:audio');
+      second.set('audioContext', new window.OfflineAudioContext(2, 44100, 44100));
+      const name = 'shared-kit-name';
+      const original = await first.load([this.urlFor(wav(0.1))]).asSampler(name);
+      assert.strictEqual(second.getSampler(name), undefined);
+      second.removeFromRegister('sampler', name);
+      assert.strictEqual(first.getSampler(name), original);
+      const other = await second.load([this.urlFor(wav(0.2))]).asSampler(name);
+      assert.strictEqual(second.getSampler(name), other);
+      assert.strictEqual(first.getSampler(name), original);
+      assert.notStrictEqual(first.getSound(name + '0'), second.getSound(name + '0'));
+      for (const type of ['sound', 'track', 'sampler', 'font', 'beatTrack']) {
+        assert.notStrictEqual(first._getRegisterFor(type), second._getRegisterFor(type), type);
+      }
+    } finally {
+      run(() => owner.destroy());
+    }
   });
 
   test('Oscillator instance update() method sets Oscillator instance frequency to new value', function(assert) {

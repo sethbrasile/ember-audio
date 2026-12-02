@@ -102,7 +102,7 @@ export default Service.extend({
    * @property _sounds
    * @type {map}
    */
-  _sounds: new Map(),
+  _sounds: null,
 
   /**
    * This acts as a register for Sampler instances. Sampler instances are placed
@@ -112,7 +112,7 @@ export default Service.extend({
    * @property _samplers
    * @type {map}
    */
-  _samplers: new Map(),
+  _samplers: null,
 
   /**
    * This acts as a register for soundfonts. A font is just a `Map` of Note
@@ -123,7 +123,7 @@ export default Service.extend({
    * @property _fonts
    * @type {map}
    */
-  _fonts: new Map(),
+  _fonts: null,
 
   /**
    * This acts as a register for Track instances. Track instances are placed in
@@ -133,7 +133,7 @@ export default Service.extend({
    * @property _tracks
    * @type {map}
    */
-  _tracks: new Map(),
+  _tracks: null,
 
   /**
    * This acts as a register for BeatTrack instances. BeatTrack instances are
@@ -144,7 +144,16 @@ export default Service.extend({
    * @property _beatTracks
    * @type {map}
    */
-  _beatTracks: new Map(),
+  _beatTracks: null,
+
+  init() {
+    this._super(...arguments);
+    this._sounds = new Map();
+    this._samplers = new Map();
+    this._fonts = new Map();
+    this._tracks = new Map();
+    this._beatTracks = new Map();
+  },
 
   /**
    * Acts as a proxy method, returns a POJO with methods that return the _load
