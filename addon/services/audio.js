@@ -688,9 +688,12 @@ export default Service.extend({
         const current = pending.get(name) === load;
         if (current) {
           // A standalone load may have registered a sample during decoding.
-          // Reuse it just as a subsequent asSound(name) would.
-          samples = samples.map(
-            (sample, index) => this._sounds.get(memberNames[index]) || sample
+          // Reuse it just as a subsequent asSound(name) would. A sample that
+          // was already cached when this load began is kept as it was.
+          samples = samples.map((sample, index) =>
+            staged.get(memberNames[index]) === sample
+              ? this._sounds.get(memberNames[index]) || sample
+              : sample
           );
         }
         const track = BeatTrack.create({

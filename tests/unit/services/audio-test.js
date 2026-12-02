@@ -393,6 +393,34 @@ module('Unit | Service | audio', function (hooks) {
     assert.strictEqual(service.getSound(name + '1'), second);
   });
 
+  test('a beat track keeps a cached sample that is replaced while it loads', async function (assert) {
+    const service = this.owner.lookup('service:audio');
+    const name = 'unit-replaced-beat-sample';
+    const cached = await service
+      .load(this.urlFor(wav(0.1)))
+      .asSound(name + '0');
+    const fetch = window.fetch;
+    let finish;
+    window.fetch = () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      });
+    const load = service.load(['cached.wav', 'slow.wav']).asBeatTrack(name);
+    window.fetch = fetch;
+    service.removeFromRegister('sound', name + '0');
+    const replacement = await service
+      .load(this.urlFor(wav(0.2)))
+      .asSound(name + '0');
+    finish(new Response(wav(0.1)));
+    const [first] = (await load).get('sounds');
+    assert.strictEqual(
+      first,
+      cached,
+      'the track keeps the sample it started with'
+    );
+    assert.strictEqual(service.getSound(name + '0'), replacement);
+  });
+
   test('a beat track reuses a standalone sound registered while it loads', async function (assert) {
     const service = this.owner.lookup('service:audio');
     const name = 'unit-standalone-race';
