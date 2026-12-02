@@ -168,19 +168,34 @@ module('Unit | Service | audio', function (hooks) {
       undefined
     );
 
-    window.fetch = () =>
-      Promise.resolve(new Response('Not Found', { status: 404 }));
-    assert.strictEqual(
-      await service.load('missing.wav').asSound('unit-missing'),
-      undefined
-    );
-
     assert.strictEqual(
       service.getSound('unit-unreachable'),
       undefined,
       'nothing is registered'
     );
-    assert.strictEqual(service.getSound('unit-missing'), undefined);
+  });
+
+  test('a non-2xx response is a failed load even when its body is audio', async function (assert) {
+    let service = this.owner.lookup('service:audio');
+    let respondWith = (status) => () =>
+      Promise.resolve(new Response(wav(0.1), { status }));
+
+    window.fetch = respondWith(200);
+    assert.ok(
+      await service.load('found.wav').asSound('unit-status-200'),
+      'the same body loads with a 200'
+    );
+
+    window.fetch = respondWith(404);
+    assert.strictEqual(
+      await service.load('missing.wav').asSound('unit-status-404'),
+      undefined
+    );
+    assert.strictEqual(
+      service.getSound('unit-status-404'),
+      undefined,
+      'nothing is registered'
+    );
   });
 
   test('a load in a browser without fetch fails through its promise', async function (assert) {

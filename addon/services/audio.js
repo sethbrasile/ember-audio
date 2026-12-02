@@ -25,9 +25,16 @@ const pendingBeatTracks = new WeakMap();
 // Attach both handlers to the browser promise immediately. Older Ember can
 // report a failed native request as unhandled while RSVP is adopting it.
 // Calling fetch inside the executor also gives missing fetch the same error path.
+// A non-2xx response is a failed load, even when its body would decode.
 function fetchAudio(src) {
   return new Promise((resolve, reject) =>
-    window.fetch(src).then(resolve, reject)
+    window.fetch(src).then((response) => {
+      if (response.ok) {
+        resolve(response);
+      } else {
+        reject(new Error(`HTTP ${response.status} loading ${src}`));
+      }
+    }, reject)
   );
 }
 
