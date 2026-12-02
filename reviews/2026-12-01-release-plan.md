@@ -3,29 +3,32 @@
 Written 2026-12-01 after the EZ Web Audio mention was added to both candidates.
 Nothing here has been published, tagged, merged or deployed. npm serves 1.0.1.
 
-## Candidates as of this plan
+## Status, 2026-12-01 evening
 
-| | 1.0.2 | 1.1.0-beta.0 |
-| --- | --- | --- |
-| Branch | `pending/v1-audio-controls` | `pending/post-1.0.1-compatibility` |
-| Commit | `84c243b` | `5debce8` |
-| CI | run 46792554347, 17 of 17 jobs passed | run 46792555347, 20 of 20 jobs passed |
-| CI artifact | `ember-audio-package` / `ember-audio-1.0.2.tgz` | `packed-addon` / `candidate.tgz` |
-| SHA-256 | `7f4267915414f36a0c2e2e8fef53d482d5ba8e8b511aded69a3b3f0faa233e13` | `aa9e13cd9f2285386c52cced3a1b1331d9b655ee344fa24be06f81af2afb3ca8` |
-| Merge shape | fast-forward of `v1` | fast-forward of `master`, contains PR #68's head |
-
-These hashes replace the ones in the 2026-12-01 release review
-(`99a949c2…` and `3ee628d4…`), which describe the archives before the README
-change. Checked for this plan:
-
-- A local `npm pack --ignore-scripts` of each commit reproduces its CI archive
-  byte for byte.
-- Each refreshed archive differs from the earlier verified archive in
-  `README.md` only.
-- 1.0.2 differs from the public 1.0.1 tarball in five files:
-  `addon/classes/oscillator.js`, `addon/classes/sound.js`,
-  `addon/mixins/connectable.js`, `README.md`, `package.json`. Both have 53 files.
-- `npm whoami` returns `sethbrasile`. `npm stage list ember-audio` is empty.
+- **1.0.2 is merged and staged, waiting for Seth's npm approval.** PR #71
+  passed 17 of 17 jobs and merged into `v1` as `2df10b2`. The post-merge run
+  (46797785252) passed 17 of 17. Its tarball, a local pack, and the archive
+  downloaded back from the npm stage all have SHA-256
+  `aab02fec8e12d80b2c39818272fa68d729f6d84690a072fb5d2db0f411e559a9`.
+  Stage id `2cea521f-2f5e-4533-9e60-86bcacfe1cef`, tag `latest`.
+  Release A steps 1 to 4 are done. Step 5 is next.
+- **1.1.0-beta.0 candidate** is `pending/post-1.0.1-compatibility` at
+  `7fdbeb8`. Run 46797020585 passed 20 of 20. Its `packed-addon/candidate.tgz`
+  and a local pack have SHA-256
+  `d398edbed9f9c95df2a08045274c83e6b7190f750de14715679d232ef22e0359`.
+  This hash changes again if the peer range is dropped (decision 2).
+- Decision 1 is settled: Seth accepted all copy rows. Both READMEs and both
+  homepages now say "natural replacement" and "Ember Audio remains maintained."
+  The hashes in the first version of this plan (`7f426791…`, `aa9e13cd…`)
+  describe the archives before that edit.
+- Decision 2 evidence, tested with the real beta tarball: npm 11 refuses it
+  beside `ember-source@7.5.0-beta.4` and beside `ember-source@2.16.2`.
+  Published 1.0.1 resolves in both. pnpm 12 and Yarn 1 install an out-of-range
+  optional peer (pnpm warns). The consumer tests all install with Yarn 1, so
+  CI never exercised the range. `ember-cli-babel` reads the Ember version from
+  the app, so the range does nothing at build time.
+- Decision 3: the `master` lock is GitHub's "Lock branch" protection. It was
+  already on by 2026-11-20 and is unrelated to the beta work.
 
 ## Decisions to make before starting
 
