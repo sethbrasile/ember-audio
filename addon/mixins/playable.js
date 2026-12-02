@@ -212,7 +212,16 @@ export default Mixin.create({
 
     const node = this.getNodeFrom('audioSource');
 
-    node.start(playAt, this.get('startOffset'));
+    try {
+      node.start(playAt, this.get('startOffset'));
+    } catch (error) {
+      if (route) route.onset = 0;
+      throw error;
+    }
+    if (route) {
+      route.sourceConnection = this.getConnection('audioSource');
+      route.source = node;
+    }
     this._lastStartedSource = node;
     this._trackVoice(node, route);
 
@@ -252,14 +261,9 @@ export default Mixin.create({
       // Plain state only: this runs outside the run loop, maybe after destroy.
       if (!voices.size && this._releaseWhenSilent) {
         this._releaseWiredLinks();
-      } else if (
-        route &&
-        route !== this._currentRoute &&
-        !this._releaseWhenSilent
-      ) {
-        this._retireVoiceRoute(route);
-      } else if (route && route === this._currentRoute) {
-        route.onset = 0;
+      } else if (route && !this._releaseWhenSilent) {
+        if (route === this._currentRoute) route.onset = 0;
+        this._reconcileRouteLinks(this._routes, this._routeHops, false);
       }
     };
 

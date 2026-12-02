@@ -74,6 +74,8 @@ sampler.get('sounds').forEach((sound) => {
 
 The sampler rotates through its sounds. Each sound has its own `Connection`, and `createGain` creates a fresh node for each hit. The fade starts when the hit sounds, including with `playAt` and `playIn`.
 
+Put per-hit shaping before the first shared node: a `createdOnPlay` connection placed after the sound's gain processes every hit that is still playing, and each new play replaces it.
+
 Use the sampler’s `gain` to set a member’s volume when scheduling it. Use `sound.changeGainTo(0.5).from('ratio')` to turn down all of that member’s ringing hits together. If you supply an existing gain node or put an envelope on the shared volume control, all hits through it hear the same automation timeline.
 
 ### Upgrading from 1.0.0
