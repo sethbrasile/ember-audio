@@ -1,5 +1,6 @@
 import { Beat } from 'ember-audio';
 import { module, test } from 'qunit';
+import { run } from '@ember/runloop';
 import { settled } from '@ember/test-helpers';
 
 module('Unit | Class | beat', function () {
@@ -29,5 +30,37 @@ module('Unit | Class | beat', function () {
 
     await settled();
     assert.notOk(result.get('currentTimeIsPlaying'));
+  });
+
+  test('destroying a scheduled active beat leaves its indicators idle', async function (assert) {
+    const offsets = [];
+    const beat = Beat.create({
+      active: true,
+      _parentPlayIn(offset) {
+        offsets.push(offset);
+      },
+    });
+
+    beat.playIn(0.01);
+    run(() => beat.destroy());
+    await settled();
+
+    assert.deepEqual(offsets, [0.01]);
+    assert.notOk(beat.get('isPlaying'));
+    assert.notOk(beat.get('currentTimeIsPlaying'));
+  });
+
+  test('destroying a playing rest prevents its pending indicator reset', async function (assert) {
+    const rest = Beat.create({ duration: 10 });
+    rest.playIfActive();
+    assert.ok(rest.get('currentTimeIsPlaying'));
+
+    run(() => rest.destroy());
+    await settled();
+
+    assert.ok(
+      rest.get('currentTimeIsPlaying'),
+      'the timer did not write to the destroyed rest'
+    );
   });
 });
