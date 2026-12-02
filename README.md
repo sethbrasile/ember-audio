@@ -14,10 +14,11 @@ working with the Web Audio API super EZ.
 Ember Audio aims to simplify sampling, triggering, routing, scheduling,
 synthesizing, soundfonts, and working with audio in-general.
 
-[EZ Web Audio](https://sethbrasile.github.io/ez-web-audio/) brings Ember Audio’s
-sounds, tracks, and samplers to a standalone TypeScript library. It’s designed
+[EZ Web Audio](https://sethbrasile.github.io/ez-web-audio/) brings Ember Audio's
+sounds, tracks, and samplers to a standalone TypeScript library. It's designed
 as a natural replacement for Ember Audio, including in existing Ember apps.
-A migration guide and a detailed comparison of the two libraries are planned.
+Ember Audio remains maintained. A migration guide and a detailed comparison of
+the two libraries are planned.
 
 ___
 
