@@ -1,9 +1,9 @@
 import StereoPannerNode from 'ember-audio/utils/stereo-panner-node';
 import { module, test } from 'qunit';
 
-// The panner only runs in browsers without a native one (Safari before 14.1),
-// and current browsers reject the channel settings it relies on. So its wiring
-// is checked against stand-in nodes, not against real audio.
+// The panner only runs in browsers without a native one (Safari before 14.1).
+// Its audio is checked by rendering it here next to the native node, and the
+// settings old Safari depends on are checked against stand-in nodes.
 function fakeContext() {
   const created = [];
   const node = (kind) => () => {
@@ -29,7 +29,102 @@ function fakeContext() {
   };
 }
 
+// Renders a steady input through a panner and returns the [left, right] output.
+async function render(input, pan, makePanner) {
+  const ctx = new window.OfflineAudioContext(2, 256, 44100);
+  const buffer = ctx.createBuffer(input.length, 256, 44100);
+  const source = ctx.createBufferSource();
+  const panner = makePanner(ctx);
+
+  input.forEach((value, i) => buffer.getChannelData(i).fill(value));
+  source.buffer = buffer;
+  panner.pan.value = pan;
+  source.connect(panner);
+  panner.connect(ctx.destination);
+  source.start();
+
+  const output = await ctx.startRendering();
+  return [output.getChannelData(0)[128], output.getChannelData(1)[128]];
+}
+
+const polyfilled = (ctx) => new StereoPannerNode(ctx);
+const native = (ctx) => ctx.createStereoPanner();
+const PANS = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1];
+
+function assertClose(assert, actual, expected, message) {
+  const close = actual.every(
+    (value, i) => Math.abs(value - expected[i]) < 1e-3
+  );
+  assert.ok(close, `${message}: got [${actual}], expected [${expected}]`);
+}
+
 module('Unit | Utility | stereo panner node', function () {
+  test('stereo input at pan 0 passes through unchanged', async function (assert) {
+    assert.expect(1);
+    assertClose(
+      assert,
+      await render([0.5, 0.25], 0, polyfilled),
+      [0.5, 0.25],
+      'pan 0'
+    );
+  });
+
+  test('right-only stereo input panned hard left is heard on the left', async function (assert) {
+    assert.expect(2);
+    assertClose(
+      assert,
+      await render([0, 0.5], -1, polyfilled),
+      [0.5, 0],
+      'pan -1'
+    );
+    assertClose(
+      assert,
+      await render([0.5, 0], 1, polyfilled),
+      [0, 0.5],
+      'left-only at pan 1 mirrors it'
+    );
+  });
+
+  test('stereo input pans like the native StereoPannerNode', async function (assert) {
+    assert.expect(36);
+    for (const input of [
+      [0.5, 0.25],
+      [0, 0.5],
+      [0.5, 0],
+      [0.4, -0.3],
+    ]) {
+      for (const pan of PANS) {
+        assertClose(
+          assert,
+          await render(input, pan, polyfilled),
+          await render(input, pan, native),
+          `[${input}] at pan ${pan}`
+        );
+      }
+    }
+  });
+
+  test('mono input keeps the equal-power pan law', async function (assert) {
+    assert.expect(18);
+    for (const pan of PANS) {
+      const angle = ((pan + 1) * Math.PI) / 4;
+      const expected = [0.5 * Math.cos(angle), 0.5 * Math.sin(angle)];
+
+      assertClose(
+        assert,
+        await render([0.5], pan, polyfilled),
+        expected,
+        `pan ${pan}`
+      );
+      assertClose(
+        assert,
+        await render([0.5], pan, native),
+        expected,
+        `the native node agrees at pan ${pan}`
+      );
+    }
+  });
+
   test('it can be imported and offers polyfill and install', function (assert) {
     assert.strictEqual(typeof StereoPannerNode, 'function');
     assert.strictEqual(typeof StereoPannerNode.polyfill, 'function');
@@ -67,78 +162,6 @@ module('Unit | Utility | stereo panner node', function () {
     );
   });
 
-  test('a panner splits the input, scales each side, and merges them back', function (assert) {
-    const ctx = fakeContext();
-    const panner = new StereoPannerNode(ctx, { pan: 0.25 });
-    const [splitter] = ctx.ofKind('splitter');
-    const [merger] = ctx.ofKind('merger');
-    const [dc, fix, left, right] = ctx.ofKind('shaper');
-    const [pan, gainLeft, gainRight] = ctx.ofKind('gain');
-    const targets = (made) =>
-      made.connections.map((connection) => connection.target);
-
-    assert.strictEqual(
-      panner,
-      splitter,
-      'the splitter is the node callers hold'
-    );
-    assert.strictEqual(panner.pan, pan.gain, 'pan is the gain of the pan node');
-
-    assert.deepEqual(
-      splitter.connections,
-      [
-        { target: gainLeft, output: 0, input: undefined },
-        { target: gainRight, output: 1, input: undefined },
-        { target: dc, output: 1, input: undefined },
-        { target: fix, output: 1, input: undefined },
-      ],
-      'the splitter feeds both sides and the pan signal'
-    );
-    assert.deepEqual(targets(dc), [pan]);
-    assert.deepEqual(targets(fix), [pan.gain]);
-    assert.deepEqual(targets(pan), [left, right]);
-    assert.deepEqual(
-      targets(left),
-      [gainLeft.gain],
-      'the left curve drives the left gain'
-    );
-    assert.deepEqual(
-      targets(right),
-      [gainRight.gain],
-      'the right curve drives the right gain'
-    );
-    assert.deepEqual(gainLeft.connections, [
-      { target: merger, output: 0, input: 0 },
-    ]);
-    assert.deepEqual(gainRight.connections, [
-      { target: merger, output: 0, input: 1 },
-    ]);
-
-    assert.strictEqual(
-      gainLeft.gain.value,
-      0,
-      'each side starts silent until the pan signal arrives'
-    );
-    assert.strictEqual(gainRight.gain.value, 0);
-  });
-
-  test('the two curves are an equal-power pan law', function (assert) {
-    const ctx = fakeContext();
-    new StereoPannerNode(ctx);
-    const [, , left, right] = ctx.ofKind('shaper');
-    const middle = left.curve.length / 2;
-
-    assert.strictEqual(left.curve.length, 4096);
-    assert.strictEqual(left.curve[0], 1, 'hard left is all left');
-    assert.strictEqual(right.curve[0], 0);
-    assert.ok(
-      Math.abs(left.curve[middle] - Math.SQRT1_2) < 1e-6,
-      'center is equal on both sides'
-    );
-    assert.ok(Math.abs(right.curve[middle] - Math.SQRT1_2) < 1e-6);
-    assert.ok(right.curve[4095] > 0.9999, 'hard right is all right');
-  });
-
   test('the pan signal is a constant that the pan value scales', function (assert) {
     const ctx = fakeContext();
     new StereoPannerNode(ctx);
@@ -156,30 +179,48 @@ module('Unit | Utility | stereo panner node', function () {
     );
   });
 
-  test('every node gets the channel settings the pan math depends on', function (assert) {
-    assert.expect(10);
+  test('the input mixes like the native panner and splitters keep their defaults', function (assert) {
+    assert.expect(24);
     const ctx = fakeContext();
-    new StereoPannerNode(ctx);
+    const panner = new StereoPannerNode(ctx, { pan: 0.25 });
+    const [input, upmix, pan, ...coefficients] = ctx.ofKind('gain');
+    const splitters = ctx.ofKind('splitter');
     const settings = (made) => [
       made.channelCount,
       made.channelCountMode,
       made.channelInterpretation,
     ];
-    const [splitter] = ctx.ofKind('splitter');
 
+    assert.strictEqual(panner, input, 'callers hold the input node');
+    assert.strictEqual(panner.pan, pan.gain, 'pan is the gain of the pan node');
     assert.deepEqual(
-      settings(splitter),
-      [2, 'explicit', 'speakers'],
-      'the input is treated as stereo'
+      settings(input),
+      [2, 'clamped-max', 'speakers'],
+      'mono stays one channel and wider input mixes down to stereo'
     );
-    for (const made of ctx.created.filter((made) => made !== splitter)) {
+    assert.deepEqual(
+      settings(upmix),
+      [2, 'explicit', 'speakers'],
+      'the upmix copies mono to both sides'
+    );
+    assert.strictEqual(splitters.length, 2);
+    splitters.forEach((splitter) =>
+      assert.deepEqual(
+        settings(splitter),
+        [undefined, undefined, undefined],
+        'current browsers reject changes to a splitter'
+      )
+    );
+    assert.strictEqual(coefficients.length, 6, 'three terms for each side');
+    for (const made of ctx.created.filter(
+      (made) => ![input, upmix, ...splitters].includes(made)
+    )) {
       assert.deepEqual(
         settings(made),
         [1, 'explicit', 'discrete'],
         `${made.kind} carries one plain channel`
       );
     }
-    assert.strictEqual(ctx.created.length, 9);
   });
 
   test('connecting or disconnecting a panner acts on its output side', function (assert) {

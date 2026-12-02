@@ -37,14 +37,58 @@
  */
 
 const WS_CURVE_SIZE = 4096;
-const curveL = new Float32Array(WS_CURVE_SIZE);
-const curveR = new Float32Array(WS_CURVE_SIZE);
 const curveFix = new Float32Array([0, 0]);
 const curveDC = new Float32Array([1, 1]);
 
+// The native node pans mono and stereo input differently (Web Audio spec,
+// StereoPannerNode). With pan p and g(x) = [cos(xπ/2), sin(xπ/2)]:
+//
+//   mono:            [L, R] = M · g((p + 1) / 2)
+//   stereo, p <= 0:  [L, R] = [inL + inR · g(p + 1)[0], inR · g(p + 1)[1]]
+//   stereo, p > 0:   [L, R] = [inL · g(p)[0], inR + inL · g(p)[1]]
+//
+// A node graph cannot read its input's channel count, so the panner derives
+// three signals that tell the cases apart (see StereoPannerNode below):
+//
+//   a: the left channel                   mono M, stereo inL
+//   b: the right channel, mono upmixed    mono M, stereo inR
+//   c: the right channel, mono left out   mono 0, stereo inR
+//
+// Each output side is a·ka + b·kb + c·kc, with coefficients chosen so mono
+// reduces to M·mono and stereo to the stereo law. Each coefficient is a curve
+// that a WaveShaper reads at the current pan value.
+const COEFFICIENTS = { L: [], R: [] };
+
 for (let i = 0; i < WS_CURVE_SIZE; i++) {
-  curveL[i] = Math.cos((i / WS_CURVE_SIZE) * Math.PI * 0.5);
-  curveR[i] = Math.sin((i / WS_CURVE_SIZE) * Math.PI * 0.5);
+  // The pan value at which a WaveShaper reads curve index i.
+  const p = (2 * i) / (WS_CURVE_SIZE - 1) - 1;
+  // The mono law, unchanged from stereo-panner-node 1.4.0.
+  const monoL = Math.cos((i / WS_CURVE_SIZE) * Math.PI * 0.5);
+  const monoR = Math.sin((i / WS_CURVE_SIZE) * Math.PI * 0.5);
+  // The stereo law: what inL and inR contribute to each side.
+  const x = (p <= 0 ? p + 1 : p) * Math.PI * 0.5;
+  const leftToL = p <= 0 ? 1 : Math.cos(x);
+  const rightToL = p <= 0 ? Math.cos(x) : 0;
+  const rightToR = p <= 0 ? Math.sin(x) : 1;
+  const leftToR = p <= 0 ? 0 : Math.sin(x);
+
+  COEFFICIENTS.L[i] = [leftToL, monoL - leftToL, rightToL - monoL + leftToL];
+  COEFFICIENTS.R[i] = [leftToR, monoR - leftToR, rightToR - monoR + leftToR];
+}
+
+// curves.L[0] is the curve for a's contribution to the left side, and so on.
+const curves = {};
+
+for (const side of ['L', 'R']) {
+  curves[side] = [0, 1, 2].map((term) =>
+    Float32Array.from(COEFFICIENTS[side], (row) => row[term])
+  );
+}
+
+function setChannels(node, count, mode, interpretation) {
+  node.channelCount = count;
+  node.channelCountMode = mode;
+  node.channelInterpretation = interpretation;
 }
 
 function getBaseAudioContext() {
@@ -63,75 +107,70 @@ function getBaseAudioContext() {
 function StereoPannerNode(audioContext, opts) {
   opts = opts || {};
 
-  const splitter = audioContext.createChannelSplitter(2);
+  // The node callers connect to. Like the native panner's input, it keeps mono
+  // as one channel and mixes anything wider down to stereo.
+  const input = audioContext.createGain();
+  // Splits the input as it arrives, so mono leaves the right channel silent (c).
+  const split = audioContext.createChannelSplitter(2);
+  // Upmixes mono to both channels before splitting (b).
+  const upmix = audioContext.createGain();
+  const upmixSplit = audioContext.createChannelSplitter(2);
   const wsDC = audioContext.createWaveShaper();
   const wsFix = audioContext.createWaveShaper();
   const pan = audioContext.createGain();
-  const wsL = audioContext.createWaveShaper();
-  const wsR = audioContext.createWaveShaper();
-  const gainL = audioContext.createGain();
-  const gainR = audioContext.createGain();
   const merger = audioContext.createChannelMerger(2);
   const panValue = typeof opts.pan === 'number' ? opts.pan : 0;
 
-  splitter.channelCount = 2;
-  splitter.channelCountMode = 'explicit';
-  splitter.channelInterpretation = 'speakers';
-  splitter.connect(gainL, 0);
-  splitter.connect(gainR, 1);
-  splitter.connect(wsDC, 1);
-  splitter.connect(wsFix, 1);
+  setChannels(input, 2, 'clamped-max', 'speakers');
+  input.connect(split);
+  input.connect(upmix);
 
-  wsDC.channelCount = 1;
-  wsDC.channelCountMode = 'explicit';
-  wsDC.channelInterpretation = 'discrete';
+  setChannels(upmix, 2, 'explicit', 'speakers');
+  upmix.connect(upmixSplit);
+
+  split.connect(wsDC, 0);
+  split.connect(wsFix, 0);
+
+  setChannels(wsDC, 1, 'explicit', 'discrete');
   wsDC.curve = curveDC;
   wsDC.connect(pan);
 
   // A GainNode mutes its output when its gain is 0. This keeps the pan signal
   // flowing so a pan of 0 still positions the sound.
-  wsFix.channelCount = 1;
-  wsFix.channelCountMode = 'explicit';
-  wsFix.channelInterpretation = 'discrete';
+  setChannels(wsFix, 1, 'explicit', 'discrete');
   wsFix.curve = curveFix;
   wsFix.connect(pan.gain);
 
-  pan.channelCount = 1;
-  pan.channelCountMode = 'explicit';
-  pan.channelInterpretation = 'discrete';
+  setChannels(pan, 1, 'explicit', 'discrete');
   pan.gain.value = panValue;
-  pan.connect(wsL);
-  pan.connect(wsR);
 
-  wsL.channelCount = 1;
-  wsL.channelCountMode = 'explicit';
-  wsL.channelInterpretation = 'discrete';
-  wsL.curve = curveL;
-  wsL.connect(gainL.gain);
+  // a, b and c, as [node, output] pairs.
+  const terms = [
+    [split, 0],
+    [upmixSplit, 1],
+    [split, 1],
+  ];
 
-  wsR.channelCount = 1;
-  wsR.channelCountMode = 'explicit';
-  wsR.channelInterpretation = 'discrete';
-  wsR.curve = curveR;
-  wsR.connect(gainR.gain);
+  ['L', 'R'].forEach((side, mergerInput) => {
+    terms.forEach(([source, output], term) => {
+      const shaper = audioContext.createWaveShaper();
+      const gain = audioContext.createGain();
 
-  gainL.channelCount = 1;
-  gainL.channelCountMode = 'explicit';
-  gainL.channelInterpretation = 'discrete';
-  gainL.gain.value = 0;
-  gainL.connect(merger, 0, 0);
+      setChannels(shaper, 1, 'explicit', 'discrete');
+      shaper.curve = curves[side][term];
+      pan.connect(shaper);
+      shaper.connect(gain.gain);
 
-  gainR.channelCount = 1;
-  gainR.channelCountMode = 'explicit';
-  gainR.channelInterpretation = 'discrete';
-  gainR.gain.value = 0;
-  gainR.connect(merger, 0, 1);
+      setChannels(gain, 1, 'explicit', 'discrete');
+      gain.gain.value = 0;
+      source.connect(gain, output);
+      gain.connect(merger, 0, mergerInput);
+    });
+  });
 
-  merger.channelCount = 1;
-  merger.channelCountMode = 'explicit';
-  merger.channelInterpretation = 'discrete';
+  setChannels(merger, 1, 'explicit', 'discrete');
 
-  Object.defineProperties(splitter, {
+  Object.defineProperties(input, {
     pan: {
       value: pan.gain,
       enumerable: true,
@@ -152,7 +191,7 @@ function StereoPannerNode(audioContext, opts) {
     },
   });
 
-  return splitter;
+  return input;
 }
 
 /**
