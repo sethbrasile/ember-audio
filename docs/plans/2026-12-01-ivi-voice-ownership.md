@@ -1,6 +1,6 @@
 # ember-audio-ivi: a destroyed sound keeps its links until its audio ends
 
-Status: design approved by Seth 2026-12-01 (disconnect on final release). Pending independent review.
+Status: approved by Seth 2026-12-01, revised after an independent Fable review the same day (narrower disconnect rule; Track change moved to ember-audio-70l).
 
 ## Problem
 
@@ -23,9 +23,9 @@ The comment in `willDestroy` states the intended policy: "A previously scheduled
 
 ### 1. One voice registry in Playable, one `ended` listener per voice
 
-A *voice* is one started source node (an `AudioBufferSourceNode` or `OscillatorNode` from one `_play`). `Playable._play` adds each voice it starts to `this._voices` (a `Set`) and calls `node.addEventListener('ended', handler)` once. The handler removes the voice from the set and then calls `this._voiceEnded(node)`, a hook that does nothing by default.
+A *voice* is one started source node (an `AudioBufferSourceNode` or `OscillatorNode` from one `_play`). `Playable._play` adds each voice it starts to `this._voices` (a `Set`) and calls `node.addEventListener('ended', handler)` once. The voice is registered after `node.start()` returns, because `start` can throw. The set is created lazily per instance. The handler removes the voice from the set and, if the set is now empty and the sound is waiting to release its links (see 2), releases them. The release lives in the handler itself, not in an overridable hook, so a subclass cannot skip it.
 
-This is the only `ended` listener the addon registers. `Track` stops assigning `onended` (see 3).
+Track keeps its own `onended` for now; `addEventListener` coexists with it. Moving Track onto the registry is part of ember-audio-70l.
 
 `ended` covers every way a voice can finish:
 
@@ -39,7 +39,9 @@ A voice that never ends (an oscillator with no stop, a looping buffer) stays in 
 
 If a node has no `addEventListener` (test doubles, any engine without it), the voice is not added to the set. That sound falls back to today's behaviour: its claims are released at destroy.
 
-The handler touches only plain JavaScript state (`Set`s, link records) for ivi's purposes. Anything that sets Ember properties from it is wrapped in `join` from `@ember/runloop` and skipped when `isDestroying || isDestroyed` (see 3). `ended` fires outside the run loop, and older Ember (2.18 era) asserts on autoruns in tests.
+The handler touches only plain JavaScript state (`Set`s, link records). It never calls `set` or the run loop, so it cannot trigger the autorun assertions of older Ember.
+
+Two existing paths set properties on a sound after it may have been destroyed, and the ivi scenario (scheduled stop, then destroy) reaches both. They get guards in this patch: the `later()` timers in `_play`/`_stop` skip their `set` when `isDestroying || isDestroyed`, and Track's `onended` handler skips `stop()` likewise.
 
 ### 2. Connectable keeps claims while voices are unfinished
 
@@ -51,55 +53,53 @@ if this sound has no unfinished voices
   release all wired links now
 else
   keep the claims; mark the sound as draining
-when the last voice ends on a draining sound (from _voiceEnded / the registry)
+when the last voice ends on a draining sound (in the registry handler)
   release all wired links
 ```
 
-"Release" here means `releaseLink(link, true)` for each link in `_wiredLinks`: the last claimant disconnects. This changes today's `releaseLink(link, false)` at destroy.
+Release rule (revised after review). A link remembers when a sound asked for it to be disconnected while another sound still claimed it:
 
-Why disconnect (Seth, 2026-12-01): waiting without disconnecting leaves a stuck link in exactly the ivi sequence. If B removes its destination while A still holds the shared link, B's `releaseLink` sees `users === 2` and leaves the link connected. When A later finishes and releases without disconnecting, `users` reaches 0 and nothing ever disconnects it, so B keeps playing through a route it removed. Disconnecting on the final release matches how route edits already behave.
+```text
+releaseLink(link, disconnect)
+  if disconnect and users === 1 → disconnect
+  else if disconnect           → link.disconnectWanted = true
+  users--
+adding a claim                 → link.disconnectWanted = false
+a destroyed sound's release    → releaseLink(link, link.disconnectWanted)
+```
 
-Consequence to note in the release notes: destroying a sound that was the last ember-audio user of a link now disconnects that link. An app that also feeds its own raw Web Audio nodes into such a bus loses that path when the sound is destroyed. Route edits already have this effect today.
+So destroying a sound never disconnects anything on its own, and a link someone removed while a destroyed sound was still holding it is disconnected when that sound lets go. This fixes the stuck link: if B removes its destination while A drains, B's release sees `users === 2` and marks the link; A's final release then disconnects it, so B does not keep playing through a route it removed.
 
-Ordering detail: Connectable and Playable are separate mixins on the same objects (`Sound`, `Oscillator`). Connectable reads `this._voices` if present and treats a missing set as "no unfinished voices", so a Connectable without Playable keeps today's immediate release (now with disconnect).
+Why not disconnect on every final release (Seth's first choice, revised 2026-12-01): `ended` fires when the source stops, not when a delay or reverb in the route stops ringing, so disconnecting the sound's own links then would cut tails that ring out today. And a sound whose voices cannot be tracked (see 1) would have its audio cut at destroy instead of playing out.
+
+Behaviour change for the release notes: a destroyed sound with a voice that never ends (looping, or never stopped) holds its links forever, so a later removal of a shared link by another sound does not take effect while that voice plays. That follows from never cutting a playing voice.
+
+Ordering detail: Connectable and Playable are separate mixins on the same objects (`Sound`, `Oscillator`). Connectable reads `this._voices` if present and treats a missing set as "no unfinished voices", so a Connectable without Playable releases at destroy, as today.
 
 Replaced sources: today, a replay releases the old source's link (`old source → gain`) with `disconnect = false` so an overlapping earlier voice keeps sounding. That stays as it is. The old voice continues through the sound's own nodes and then through the links the sound still claims, which is what this design keeps alive.
 
-### 3. Track uses the registry instead of `onended`
+### 3. Track: unchanged apart from the destroy guard
 
-Today `Track.play` assigns `source.onended = () => this.stop()` so a natural end resets `startOffset` to 0, and `pause`/`stop` overwrite it with a no-op. Moving this onto the registry:
+Moving Track's `onended` onto the registry moved to ember-audio-70l. Done here it caused a regression the review found (`play`, `stop`, `seek` would lose the seek when the stopped voice's `ended` arrived), and the ivi patch also lands on the stable `v1` line, which should not pick up Track behaviour changes.
 
-```text
-Track._voiceEnded(node)
-  if node is not this track's current source → ignore
-  if node was ended by pause                 → ignore
-  if destroying or destroyed                 → ignore
-  join(() => this.stop())
-```
+### 4. Out of scope: `isPlaying` and Track on the registry
 
-`pause` records the paused source (for example in a `WeakSet`) before calling `node.stop()`. `Track.stop` no longer needs to clear `onended`.
-
-Behaviour differences, both fixes:
-
-- Calling `play()` twice without stopping: today the first source's `onended` is still set, so when the first voice ends it calls `stop()` and kills the second. With the current-source check, only the newest voice's end resets the track.
-- `this.stop()` from `ended` now runs inside a run loop.
-
-`stopIn`/`stopAt` on a Track keep today's behaviour: the voice's end resets `startOffset` to 0.
-
-### 4. Out of scope: `isPlaying` from the registry
-
-`isPlaying` is still driven by the `later()` timers in `_play`/`_stop`. Deriving it from the registry would fix two existing bugs (a plain `Sound` that plays to the end stays `isPlaying: true`; a stale `stopIn` timer can flip `isPlaying` false during a newer replay) but changes a public property's timing. Tracked separately as its own bead.
+`isPlaying` is still driven by the `later()` timers in `_play`/`_stop`. Deriving it from the registry would fix two existing bugs (a plain `Sound` that plays to the end stays `isPlaying: true`; a stale `stopIn` timer can flip `isPlaying` false during a newer replay) but changes a public property's timing. Tracked as ember-audio-70l, together with moving Track's `onended` onto the registry.
 
 ## Ember 2.18–7.4 and v1/master
 
-The change is plain JavaScript plus the Web Audio `ended` event. `willDestroy`, `_play`, `join`, `isDestroying` and `isDestroyed` exist across the whole supported range. No new Ember APIs. The routing code on `v1` is the same as on master apart from formatting, so the same patch applies: one PR for master, a matching one for `v1`.
+The change is plain JavaScript plus the Web Audio `ended` event. `willDestroy`, `_play`, `isDestroying` and `isDestroyed` exist across the whole supported range. No new Ember APIs. The routing code on `v1` is the same as on master apart from formatting, so the same patch applies: one PR for master, a matching one for `v1`.
 
 ## Tests (written first, real offline rendering)
 
-1. Acceptance (bead): A and B share a bus to the destination. A plays a constant buffer with a stop scheduled. A is destroyed, then B removes its destination connection. A's output is audible up to its scheduled stop and silent after. All steps happen before rendering starts, so the test also runs where an offline render cannot be suspended (Firefox).
-2. Final release disconnects (Chrome, `suspend`): same setup, but suspend after A's voice has ended and its `ended` event has fired, then have B remove its destination while a probe source feeds the bus. The bus is silent after the edit.
-3. A future-scheduled voice: A is scheduled with `playAt`, destroyed before it starts, B edits. A's voice is heard when it starts.
-4. A destroyed sound with no unfinished voices releases and disconnects immediately (the existing "last sound to release a shared bus" behaviour, through destroy).
-5. Track: the natural end of the current voice resets `startOffset`; the end of a paused voice does not; the end of an older overlapping voice does not stop the newer one.
-6. A node without `addEventListener` falls back to release at destroy.
-7. Existing routing, playable and track tests pass unchanged, except where they assert `onended` assignment directly.
+Every destroy in the tests runs inside `run()`: `destroy()` only schedules `willDestroy`, so a destroy outside a run loop would let the next line run before any claim is given up.
+
+1. Acceptance (bead): A and B share a bus to the destination. A plays with a stop scheduled, A is destroyed, then B removes its destination. A is audible up to its stop.
+2. A future-scheduled voice: A is scheduled, destroyed before it starts, B edits. A's voice is heard.
+3. The stuck link: as in 1, with a probe source feeding the bus. After A's voice has ended (suspend, await A's `ended`, resume), the bus is silent.
+4. Overlapping voices: A's shorter voice ending does not release the links while the longer one still plays.
+5. After a drain, B removing and re-adding its destination still disconnects and reconnects (no double release).
+6. Destroying an idle sound: alone, it disconnects nothing; after B removed the shared link, it disconnects it.
+7. A voice that cannot be tracked (no `addEventListener`) on a sound's own links plays out after destroy.
+8. A destroyed Track with a scheduled stop plays to its stop, and its timers and `onended` do not set properties on the destroyed object.
+9. Existing routing, playable and track tests pass unchanged.
