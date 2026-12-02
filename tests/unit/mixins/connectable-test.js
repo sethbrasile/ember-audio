@@ -5,7 +5,7 @@ import { run } from '@ember/runloop';
 import ContextMock from '../../helpers/context-mock';
 import ConnectableMixin from 'ember-audio/mixins/connectable';
 import { Connection, Oscillator, Sound, Track } from 'ember-audio';
-import { module, test } from 'qunit';
+import { module, skip, test } from 'qunit';
 
 function constantSound(audioContext) {
   const audioBuffer = audioContext.createBuffer(
@@ -323,6 +323,10 @@ module('Unit | Mixin | connectable', function () {
       return rendered.getChannelData(0);
     }
 
+    // Firefox cannot pause an offline render, so it cannot run a test that
+    // edits the route after a voice has ended.
+    const testWithPause = OfflineAudioContext.prototype.suspend ? test : skip;
+
     test('it is heard to its stop after another sound removes the shared output', async function (assert) {
       const { audioContext, a, b } = sharedBus();
       a.play();
@@ -347,56 +351,65 @@ module('Unit | Mixin | connectable', function () {
       assert.strictEqual(samples[1280], 1, 'heard once it starts');
     });
 
-    test('a shared output another sound removed is disconnected once the destroyed sound finishes', async function (assert) {
-      const { audioContext, bus, a, b } = sharedBus();
-      probe(audioContext, bus);
-      a.play();
-      a.stopAt(at(512));
-      const finished = ended(a.getNodeFrom('audioSource'));
-      destroy(a);
-      b.removeConnection('destination');
+    testWithPause(
+      'a shared output another sound removed is disconnected once the destroyed sound finishes',
+      async function (assert) {
+        const { audioContext, bus, a, b } = sharedBus();
+        probe(audioContext, bus);
+        a.play();
+        a.stopAt(at(512));
+        const finished = ended(a.getNodeFrom('audioSource'));
+        destroy(a);
+        b.removeConnection('destination');
 
-      const samples = await render(audioContext, { 1024: () => finished });
-      assert.strictEqual(samples[256], 1.25, 'the sound and the bus');
-      assert.strictEqual(samples[768], 0.25, 'the bus, while held');
-      assert.strictEqual(samples[1536], 0, 'disconnected after release');
-    });
+        const samples = await render(audioContext, { 1024: () => finished });
+        assert.strictEqual(samples[256], 1.25, 'the sound and the bus');
+        assert.strictEqual(samples[768], 0.25, 'the bus, while held');
+        assert.strictEqual(samples[1536], 0, 'disconnected after release');
+      }
+    );
 
-    test('an earlier voice ending does not release links a later voice still uses', async function (assert) {
-      const { audioContext, a, b } = sharedBus();
-      a.play();
-      a.stopAt(at(1536));
-      a.playAt(at(256));
-      a.stopAt(at(512));
-      const shorter = ended(a.getNodeFrom('audioSource'));
-      destroy(a);
-      b.removeConnection('destination');
+    testWithPause(
+      'an earlier voice ending does not release links a later voice still uses',
+      async function (assert) {
+        const { audioContext, a, b } = sharedBus();
+        a.play();
+        a.stopAt(at(1536));
+        a.playAt(at(256));
+        a.stopAt(at(512));
+        const shorter = ended(a.getNodeFrom('audioSource'));
+        destroy(a);
+        b.removeConnection('destination');
 
-      const samples = await render(audioContext, { 1024: () => shorter });
-      assert.strictEqual(samples[384], 2, 'both voices');
-      assert.strictEqual(samples[1280], 1, 'the longer voice is still heard');
-      assert.strictEqual(samples[1792], 0, 'until its stop');
-    });
+        const samples = await render(audioContext, { 1024: () => shorter });
+        assert.strictEqual(samples[384], 2, 'both voices');
+        assert.strictEqual(samples[1280], 1, 'the longer voice is still heard');
+        assert.strictEqual(samples[1792], 0, 'until its stop');
+      }
+    );
 
-    test('after the destroyed sound releases, another sound can still remove and restore the output', async function (assert) {
-      const { audioContext, bus, a, b } = sharedBus();
-      probe(audioContext, bus);
-      const destination = b.getConnection('destination');
-      a.play();
-      a.stopAt(at(256));
-      const finished = ended(a.getNodeFrom('audioSource'));
-      destroy(a);
+    testWithPause(
+      'after the destroyed sound releases, another sound can still remove and restore the output',
+      async function (assert) {
+        const { audioContext, bus, a, b } = sharedBus();
+        probe(audioContext, bus);
+        const destination = b.getConnection('destination');
+        a.play();
+        a.stopAt(at(256));
+        const finished = ended(a.getNodeFrom('audioSource'));
+        destroy(a);
 
-      const samples = await render(audioContext, {
-        512: async () => {
-          await finished;
-          b.removeConnection('destination');
-        },
-        1024: () => b.get('connections').pushObject(destination),
-      });
-      assert.strictEqual(samples[768], 0, 'removed');
-      assert.strictEqual(samples[1536], 0.25, 'restored');
-    });
+        const samples = await render(audioContext, {
+          512: async () => {
+            await finished;
+            b.removeConnection('destination');
+          },
+          1024: () => b.get('connections').pushObject(destination),
+        });
+        assert.strictEqual(samples[768], 0, 'removed');
+        assert.strictEqual(samples[1536], 0.25, 'restored');
+      }
+    );
 
     test('destroying an idle sound disconnects only what another sound removed', async function (assert) {
       const kept = sharedBus();
