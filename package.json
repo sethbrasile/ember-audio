@@ -98,12 +98,6 @@
     "webpack": "^5.75.0",
     "yuidoc-ember-cli-theme": "^1.0.4"
   },
-  "peerDependencies": {
-    "ember-source": ">=2.18.0 <8.0.0"
-  },
-  "peerDependenciesMeta": {
-    "ember-source": { "optional": true }
-  },
   "engines": {
     "node": "6.* || 8.* || >= 10.*"
   },
