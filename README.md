@@ -6,11 +6,7 @@
 [![Issue Count](https://codeclimate.com/github/sethbrasile/ember-audio/badges/issue_count.svg)](https://codeclimate.com/github/sethbrasile/ember-audio)
 [![Ember Observer Score](https://emberobserver.com/badges/ember-audio.svg)](http://emberobserver.com/addons/ember-audio)
 
-## Please Note
-
-This readme refers to current the state of the master branch, which is a WIP. Please see the
-[Interactive Demo/Documentation](http://sethbrasile.github.io/ember-audio) and [npmjs](https://www.npmjs.com/package/ember-audio) to see the readme and
-documentation as of the current release.
+This README describes the 1.1.0 beta candidate. For the version installed by `ember install ember-audio`, see the [published package](https://www.npmjs.com/package/ember-audio).
 
 ## Installation
 
@@ -23,6 +19,12 @@ working with the Web Audio API super EZ.
 
 Ember Audio aims to simplify sampling, triggering, routing, scheduling,
 synthesizing, soundfonts, and working with audio in general.
+
+[EZ Web Audio](https://sethbrasile.github.io/ez-web-audio/) brings Ember Audio’s
+sounds, tracks, and samplers to a standalone TypeScript library. It’s designed
+as a natural replacement for Ember Audio, including in existing Ember apps.
+Ember Audio remains maintained. A migration guide and a detailed comparison of
+the two libraries are planned.
 
 ---
 
@@ -37,17 +39,28 @@ Please let me know if you're building something with Ember Audio! It's a fairly
 large project, and I would love to know if it's working out for people! You can
 contact me via `@sethbrasile` on the ember community discord, or via email.
 
-## Known Issues
-
-- Ember optional feature `default-async-observers` creates a race condition which will interfere with `connections` being available when you need them. We need
-  to remove the observer that triggers the `_wireConnections` method in order to resolve this. I tried a computed property in the past, but I didn't have enough
-  control over when the computed property recalculated, so I stayed with an observer. I have some ideas on how to resolve, but this will probably not happen
-  until I move this library to JS classes and remove the "classic classes."
-
 ## Compatibility
 
-- Ember.js v3.28 or above
-- Ember CLI v3.8 or above
+The upgrade tests install 1.0.1 into an app, then install the candidate tarball into the same app. They cover Ember 2.18, 3.28, 4.12, 5.12, 6.12 and 7.4. The 7.4 app builds with Vite. You can set gain and pan immediately after creating a sound with either setting of Ember’s `default-async-observers` feature.
+
+Existing apps with locked dependencies can keep their Node version. A classic Ember 3.8 app built and played audio on Node 6, 8, 10 and 12 after upgrading. On a fresh install below Node 20, Yarn 1 can reject newer transitive build dependencies on their engine check. The same limitation applies to 1.0.1. Its documented workaround is `yarn add --dev ember-audio --ignore-engines`. For development in this repository, use the Node version in `.node-version`.
+
+### Playback and loading changes since 1.0.1
+
+- Creating an oscillator with `gain: 0` starts it muted. Negative pan values move sound left. If you relied on the previous centered output, use `changePanTo(0)`.
+- Oscillator filters accept `q` for resonance. Live updates such as `osc.update('highpass.q', 2)` target the same filter parameter used at creation.
+- After awaiting `audio.load(urls).asBeatTrack(name)`, you can retrieve the track with `audio.getBeatTrack(name)`. If a sample fails to load, the call resolves to `undefined` and you can retry. Removing a track while it loads keeps it out of the register.
+- Concurrent calls to `asFont(name)` wait for the same decoded font. After a failed load, you can retry with the same name.
+
+### Upgrading from 1.0.0
+
+Version 1.0.1 switched audio loads to `window.fetch`. Apps that import `fetch` from `'fetch'` and relied on this addon to install `ember-fetch` should declare that dependency themselves. For tests, use a request mock that intercepts `window.fetch`. Pretender 2.0.0 let requests reach the network. Versions 2.1.0, 2.1.2 and 3.4.7 intercepted them.
+
+Await the load before checking decoded audio. Ember’s `settled()` can finish earlier.
+
+```js
+const sound = await audio.load('/audio/kick.wav').asSound('kick');
+```
 
 ## Run The Demo locally
 

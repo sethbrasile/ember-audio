@@ -5,7 +5,11 @@ on:
     branches:
       - main
       - master
+      - "pending/**"
   pull_request: {}
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.head_ref || github.ref }}
@@ -46,7 +50,9 @@ jobs:
           cache: yarn
       - name: Install Dependencies
         run: yarn
-      - name: Run Tests
+      - name: Run tests with asynchronous observers
+        env:
+          EMBER_OPTIONAL_FEATURES: '{"default-async-observers":true}'
         run: npm run test:ember
 
   try-scenarios:
@@ -67,9 +73,7 @@ jobs:
           - ember-lts-3.28
           - ember-lts-4.4
           - ember-lts-4.8
-          - ember-release
-          - ember-beta
-          - ember-canary
+          - ember-lts-4.12
           - ember-classic
 
     steps:
@@ -83,3 +87,80 @@ jobs:
         run: yarn
       - name: Run Tests
         run: ./node_modules/.bin/ember try:one ${{ matrix.try-scenario }}
+
+  pack:
+    name: Pack candidate once
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the npm archive
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP"/ember-audio-*.tgz "$RUNNER_TEMP/candidate.tgz"
+          sha256sum "$RUNNER_TEMP/candidate.tgz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packed-addon
+          path: ${{ runner.temp }}/candidate.tgz
+          if-no-files-found: error
+
+  upgrade:
+    name: Upgrade from 1.0.1 on Ember ${{ matrix.ember }}
+    needs: pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cli: "3.8.2", ember: "2.18", node: 18 }
+          - { cli: "3.28", ember: "3.28", node: 18 }
+          - { cli: "4.12", ember: "4.12", node: 18 }
+          - { cli: "5.12", ember: "5.12", node: 22 }
+          - { cli: "6.4", ember: "6.12", node: 22 }
+          - { cli: "7.4", ember: "7.4", node: 24 }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: packed-addon
+          path: ${{ runner.temp }}
+      - name: Exercise the published package and its replacement
+        run: scripts/test-upgrade.sh "${{ matrix.cli }}" "${{ matrix.ember }}" "$RUNNER_TEMP/candidate.tgz"
+
+  legacy-upgrade:
+    name: Strict Yarn upgrade on Node 6
+    needs: pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Get the historical lockfile from v1.0.1
+        uses: actions/checkout@v4
+        with:
+          ref: 15afe720ee656b048c03a05583a754f6d4e22885
+          path: legacy-release
+          sparse-checkout: yarn.lock
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 6.17.1
+      - uses: actions/download-artifact@v4
+        with:
+          name: packed-addon
+          path: ${{ runner.temp }}
+      - name: Upgrade the locked consuming app
+        run: scripts/test-legacy-upgrade.sh "$RUNNER_TEMP/candidate.tgz" legacy-release/yarn.lock

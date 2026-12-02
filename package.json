@@ -1,6 +1,6 @@
 {
   "name": "ember-audio",
-  "version": "1.0.0-beta.1",
+  "version": "1.1.0-beta.0",
   "description": "An Ember addon that makes working with the Web Audio API super EZ",
   "keywords": [
     "ember-addon",
@@ -25,6 +25,15 @@
     "doc": "tests/dummy/public/docs",
     "test": "tests"
   },
+  "files": [
+    "addon/",
+    "app/",
+    "blueprints/",
+    "config/environment.js",
+    "index.js",
+    "vendor/",
+    "!**/.gitkeep"
+  ],
   "scripts": {
     "build": "ember build --environment=production",
     "clean:ember-try": "rm -rf .node_modules.ember-try && rm *.ember-try",
@@ -40,7 +49,7 @@
     "test:ember-compatibility": "ember try:each && npm run clean:ember-try"
   },
   "dependencies": {
-    "ember-cli-babel": "^7.26.11"
+    "ember-cli-babel": "^7.4.3"
   },
   "devDependencies": {
     "@ember/optional-features": "^2.0.0",
@@ -72,7 +81,6 @@
     "ember-qunit": "^5.1.5",
     "ember-resolver": "^10.0.0",
     "ember-source": "~4.10.0",
-    "ember-source-channel-url": "^3.0.0",
     "ember-template-lint": "^5.3.1",
     "ember-try": "^2.0.0",
     "eslint": "^7.32.0",
@@ -90,11 +98,8 @@
     "webpack": "^5.75.0",
     "yuidoc-ember-cli-theme": "^1.0.4"
   },
-  "peerDependencies": {
-    "ember-source": "^3.8.0 || ^4.0.0"
-  },
   "engines": {
-    "node": "14.* || 16.* || >= 18"
+    "node": "6.* || 8.* || >= 10.*"
   },
   "ember": {
     "edition": "octane"
@@ -102,7 +107,7 @@
   "ember-addon": {
     "configPath": "tests/dummy/config",
     "versionCompatibility": {
-      "ember": ">=3.8.0 <5.0.0"
+      "ember": ">=2.18.0 <8.0.0"
     }
   }
 }

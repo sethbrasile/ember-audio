@@ -55,8 +55,8 @@ export default Mixin.create({
    * @type {string}
    */
   name: computed('letter', 'accidental', function () {
-    const accidental = this.accidental;
-    const letter = this.letter;
+    const accidental = this.get('accidental');
+    const letter = this.get('letter');
 
     if (accidental) {
       return `${letter}${accidental}`;
@@ -77,11 +77,9 @@ export default Mixin.create({
    */
   frequency: computed('identifier', {
     get() {
-      const identifier = this.identifier;
+      const identifier = this.get('identifier');
 
-      if (identifier) {
-        return frequencyMap[identifier];
-      }
+      return identifier ? frequencyMap[identifier] : undefined;
     },
 
     set(key, value) {
@@ -91,6 +89,7 @@ export default Mixin.create({
           return value;
         }
       }
+      return undefined;
     },
   }),
 
@@ -106,9 +105,9 @@ export default Mixin.create({
    */
   identifier: computed('letter', 'octave', 'accidental', {
     get() {
-      const accidental = this.accidental;
-      const letter = this.letter;
-      const octave = this.octave;
+      const accidental = this.get('accidental');
+      const letter = this.get('letter');
+      const octave = this.get('octave');
       let output;
 
       if (accidental) {

@@ -119,7 +119,6 @@ const Oscillator = EmberObject.extend(Connectable, Playable, {
     connections.pushObjects([gain, panner, destination]);
 
     this.set('connections', connections);
-    this.wireConnections();
   }),
 
   /**
@@ -228,7 +227,7 @@ const Oscillator = EmberObject.extend(Connectable, Playable, {
           relativePath: `${type}.frequency`,
         },
         {
-          attrNameOnNode: 'q.value',
+          attrNameOnNode: 'Q.value',
           relativePath: `${type}.q`,
         },
         {

@@ -121,8 +121,14 @@ module('Unit | Class | sound', function () {
     result.changePanTo(0.6);
     assert.strictEqual(panner.pan.value, 0.6);
 
-    result.changePanTo(0.4);
-    assert.strictEqual(panner.pan.value, 0.4);
+    result.changePanTo(-0.4);
+    assert.strictEqual(panner.pan.value, -0.4);
+
+    result.changePanTo(-2);
+    assert.strictEqual(panner.pan.value, -1);
+
+    result.changePanTo(2);
+    assert.strictEqual(panner.pan.value, 1);
   });
 
   test(`changeGainTo() gets the gain connection and changes it's node's gain value`, function (assert) {

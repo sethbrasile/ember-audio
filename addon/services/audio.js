@@ -16,8 +16,20 @@ import {
   mungeSoundFont,
   frequencyMap,
 } from 'ember-audio/utils';
+import StereoPannerNode from 'ember-audio/utils/stereo-panner-node';
 
 const AudioContext = window.AudioContext || window.webkitAudioContext;
+const pendingFonts = new WeakMap();
+const pendingBeatTracks = new WeakMap();
+
+// Attach both handlers to the browser promise immediately. Older Ember can
+// report a failed native request as unhandled while RSVP is adopting it.
+// Calling fetch inside the executor also gives missing fetch the same error path.
+function fetchAudio(src) {
+  return new Promise((resolve, reject) =>
+    window.fetch(src).then(resolve, reject)
+  );
+}
 
 // Polyfill AudioContext for Safari
 // https://gist.github.com/jakearchibald/131d7101b134b6f7bed1d8320e4da599
@@ -163,7 +175,7 @@ export default Service.extend({
    * @todo find a better way than returning a POJO
    */
   load(src) {
-    const audioContext = this.audioContext;
+    const audioContext = this.get('audioContext');
     const _load = this._load.bind(this);
     const _loadFont = this._loadFont.bind(this);
     const _loadBeatTrack = this._loadBeatTrack.bind(this);
@@ -206,23 +218,28 @@ export default Service.extend({
        * @param {string} name The name that this BeatTrack instance will be
        * registered as in the "_beatTracks" register
        *
-       * @return {promise|Track} Returns a promise that resolves to a BeatTrack
-       * instance. The promise resolves when the BeatTrack instance's AudioBuffer
-       * (audio data) is finished loading.
+       * @return {promise|BeatTrack} Resolves to the track once all samples are
+       * ready, or undefined if a sample fails. An empty list creates an
+       * empty track that can be populated through its sounds Set. Only the
+       * newest request under a name registers its track and newly loaded
+       * sounds. Removing the track while it loads cancels registration. An
+       * older caller still receives its own playable track on success.
+       * Already registered sounds named `name0`, `name1`, etc. are reused.
+       * Remove a sound from its own register to reload that sample.
        */
       asBeatTrack(name) {
         return _loadBeatTrack(name, src);
       },
 
       /*
-       * Creates a font instance from a src URL.
+       * Loads a playable soundfont from a URL. Concurrent callers for the
+       * same name share the pending load.
        *
        * @param {string} name The name that this font will be registered as in
        * the "_fonts" register.
        *
-       * @return {promise|array} Returns a promise that resolves to an Array of
-       * sorted note names. The promise resolves when the soundfont file is
-       * finished loading and it's audio data has been successfully decoded.
+       * @return {promise|Font} Resolves to the Font with its decoded notes.
+       * A failed load resolves to undefined and can be retried.
        */
       asFont(name) {
         return _loadFont(name, src);
@@ -259,7 +276,7 @@ export default Service.extend({
        * of Note instances.
        */
       async asNoteArray() {
-        const response = await fetch(src);
+        const response = await fetchAudio(src);
         const json = await response.json();
         return createNoteArray(json);
       },
@@ -305,7 +322,7 @@ export default Service.extend({
    * @return {Sound} The created white noise Sound instance.
    */
   createWhiteNoise(opts = {}) {
-    const audioContext = this.audioContext;
+    const audioContext = this.get('audioContext');
     const bufferSize = audioContext.sampleRate;
     const audioBuffer = audioContext.createBuffer(1, bufferSize, bufferSize);
     const output = audioBuffer.getChannelData(0);
@@ -328,7 +345,7 @@ export default Service.extend({
    * @return {Oscillator} The created Oscillator instance.
    */
   createOscillator(opts = {}) {
-    const audioContext = this.audioContext;
+    const audioContext = this.get('audioContext');
     return Oscillator.create(Object.assign(opts, { audioContext }));
   },
 
@@ -455,6 +472,9 @@ export default Service.extend({
    */
   removeFromRegister(type, name) {
     const register = this._getRegisterFor(type);
+    if (type === 'beatTrack' && pendingBeatTracks.has(register)) {
+      pendingBeatTracks.get(register).delete(name);
+    }
     register.delete(name);
   },
 
@@ -530,15 +550,15 @@ export default Service.extend({
    * @return {promise|Sound|Track|BeatTrack} Returns a promise which resolves
    * to an instance of a Sound, Track, or BeatTrack
    */
-  _load(name, src, type) {
-    const audioContext = this.audioContext;
+  _load(name, src, type, targetRegister) {
+    const audioContext = this.get('audioContext');
     const register = this._getRegisterFor(type);
 
     if (register.has(name)) {
       return resolve(register.get(name));
     }
 
-    return fetch(src)
+    return fetchAudio(src)
       .then((response) => response.arrayBuffer())
       .then((arrayBuffer) => audioContext.decodeAudioData(arrayBuffer))
       .then((audioBuffer) => {
@@ -547,7 +567,7 @@ export default Service.extend({
           audioContext,
           name,
         });
-        register.set(name, sound);
+        (targetRegister || register).set(name, sound);
         return sound;
       })
       .catch((err) => {
@@ -583,43 +603,42 @@ export default Service.extend({
    * @param {string} src The URI location of a soundfont file. Will be used by
    * "fetch" to get the soundfont file. Can be a local or a relative URL.
    *
-   * @return {promise|array} Returns a promise that resolves when the sound font
-   * has been successfully decoded. The promise resolves to an array of sorted note names.
+   * @return {promise|Font} Resolves to the font after its notes have been decoded.
    */
   _loadFont(instrumentName, src) {
     const fontsRegister = this._getRegisterFor('font');
 
-    // If the font already exists, no need to load it up again.
     if (fontsRegister.has(instrumentName)) {
+      const font = fontsRegister.get(instrumentName);
+      if (pendingFonts.has(font)) {
+        return pendingFonts.get(font);
+      }
       warn(
-        `ember-audio: You tried to load a soundfont instrument called "${name}", but it already exists. Repeatedly loading the same soundfont all willy-nilly is unnecessary and would have a negative impact on performance, so the previously loaded instrument has been cached and will be reused unless you explicitly remove it with "audioService.removeFromRegister('font', '${instrumentName}')"`
+        `ember-audio: You tried to load a soundfont instrument called "${instrumentName}", but it already exists. Repeatedly loading the same soundfont all willy-nilly is unnecessary and would have a negative impact on performance, so the previously loaded instrument has been cached and will be reused unless you explicitly remove it with "audioService.removeFromRegister('font', '${instrumentName}')"`
       );
-      return resolve(fontsRegister.get(instrumentName));
+      return resolve(font);
     }
 
-    // Create a Font instance and place it in the _fonts register
-    fontsRegister.set(instrumentName, Font.create());
+    const font = Font.create();
+    fontsRegister.set(instrumentName, font);
 
-    return (
-      fetch(src)
-        .then((response) => response.text())
+    const load = fetchAudio(src)
+      .then((response) => response.text())
+      .then(mungeSoundFont)
+      .then((audioData) => this._extractDecodedKeyValuePairs(audioData))
+      .then((keyValuePairs) =>
+        this._createNoteObjectsForFont(keyValuePairs, font)
+      )
+      .catch((err) => {
+        if (fontsRegister.get(instrumentName) === font) {
+          fontsRegister.delete(instrumentName);
+        }
+        error('ember-audio:', err);
+      })
+      .finally(() => pendingFonts.delete(font));
 
-        // Strip extraneous stuff from soundfont (which is currently a long string)
-        // and split by line into an array
-        .then(mungeSoundFont)
-
-        // Decode base64 to audio data, splitting each line from the sound font
-        // into a key and value like, [noteName, decodedAudio]
-        .then((audioData) => this._extractDecodedKeyValuePairs(audioData))
-
-        // Create a Note instance for each note from the decoded audio data.
-        // Also sets the note on the corresponding font in the _fonts register.
-        .then((keyValuePairs) =>
-          this._createNoteObjectsForFont(keyValuePairs, instrumentName)
-        )
-
-        .catch((err) => error('ember-audio:', err))
-    );
+    pendingFonts.set(font, load);
+    return load;
   },
 
   /**
@@ -637,12 +656,54 @@ export default Service.extend({
    * @return {Promise|BeatTrack} A promise that resolves to a BeatTrack instance.
    */
   _loadBeatTrack(name, srcArray) {
-    const audioContext = this.audioContext;
-
-    return this._createSoundsArray(name, srcArray).then((soundsArray) => {
-      const sounds = new Set(soundsArray);
-      return BeatTrack.create({ sounds, audioContext, name });
-    });
+    const audioContext = this.get('audioContext');
+    const register = this._beatTracks;
+    if (!pendingBeatTracks.has(register)) {
+      pendingBeatTracks.set(register, new Map());
+    }
+    const pending = pendingBeatTracks.get(register);
+    const memberNames = srcArray.map((src, i) => `${name}${i}`);
+    // Stage new samples privately. A failure, eviction, or newer request must
+    // leave both the track and its public sound entries as it found them.
+    const staged = new Map();
+    const requests = srcArray.map((src, i) =>
+      this._load(memberNames[i], src, 'sound', staged)
+    );
+    const load = all(requests)
+      .then((samples) => {
+        if (samples.some((sample) => !sample)) {
+          return undefined;
+        }
+        const current = pending.get(name) === load;
+        if (current) {
+          // A standalone load may have registered a sample during decoding.
+          // Reuse it just as a subsequent asSound(name) would.
+          samples = samples.map(
+            (sample, index) => this._sounds.get(memberNames[index]) || sample
+          );
+        }
+        const track = BeatTrack.create({
+          sounds: new Set(samples),
+          audioContext,
+          name,
+        });
+        if (current) {
+          staged.forEach((sample, name) => {
+            if (!this._sounds.has(name)) {
+              this._sounds.set(name, sample);
+            }
+          });
+          register.set(name, track);
+        }
+        return track;
+      })
+      .finally(() => {
+        if (pending.get(name) === load) {
+          pending.delete(name);
+        }
+      });
+    pending.set(name, load);
+    return load;
   },
 
   /**
@@ -679,7 +740,7 @@ export default Service.extend({
    * values, `[noteName, decodedAudio]`.
    */
   _extractDecodedKeyValuePairs(notes) {
-    const ctx = this.audioContext;
+    const ctx = this.get('audioContext');
     const promises = [];
 
     async function decodeNote(noteName, buffer) {
@@ -718,16 +779,11 @@ export default Service.extend({
    * @param {array} audioData Array of arrays, each inner array like
    * `[noteName, audioData]`.
    *
-   * @param {string} instrumentName Name of the instrument each note belongs to.
-   * This is the name that will be used to identify the instrument on the fonts
-   * register.
-   *
-   * @return {array} Returns an Array of {{#crossLink "Note"}}Notes{{/crossLink}}
+   * @param {Font} font The instrument that owns these decoded notes.
+   * @return {Font} The instrument with its playable notes.
    */
-  _createNoteObjectsForFont(audioData, instrumentName) {
-    const audioContext = this.audioContext;
-    const fontsRegister = this._getRegisterFor('font');
-    const font = fontsRegister.get(instrumentName);
+  _createNoteObjectsForFont(audioData, font) {
+    const audioContext = this.get('audioContext');
 
     const notes = audioData.map((note) => {
       const [identifier, audioBuffer] = note;

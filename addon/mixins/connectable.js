@@ -1,9 +1,56 @@
-import EmberError from '@ember/error';
 import { A } from '@ember/array';
+import ArrayProxy from '@ember/array/proxy';
 import { on } from '@ember/object/evented';
-import { observer, set, get } from '@ember/object';
+import { set, get } from '@ember/object';
 import Mixin from '@ember/object/mixin';
 import { Connection } from 'ember-audio';
+
+// Web Audio coalesces identical port connections. Two sounds can therefore
+// share one physical link, for instance from a master gain to the output.
+const linksBySource = new WeakMap();
+
+function getLink(from, to) {
+  let targets = linksBySource.get(from);
+  if (!targets) {
+    targets = new WeakMap();
+    linksBySource.set(from, targets);
+  }
+  let link = targets.get(to);
+  if (!link) {
+    link = { from, to, users: 0 };
+    targets.set(to, link);
+  }
+  return link;
+}
+
+function releaseLink(link, disconnect) {
+  if (disconnect && link.users === 1) {
+    try {
+      link.from.disconnect(link.to, 0, 0);
+    } catch (error) {
+      // An app can disconnect the same link through the public AudioNode.
+      if (error.name !== 'InvalidAccessError') {
+        throw error;
+      }
+    }
+  }
+  link.users--;
+}
+
+function currentRoute(connections) {
+  if (!(connections instanceof ArrayProxy)) {
+    return connections;
+  }
+
+  // Some Ember versions notify [] observers before the proxy refreshes its
+  // objectAt cache. Read its arranged order and preserve subclass transforms.
+  const count = get(connections, 'arrangedContent.length') || 0;
+  const route = [];
+  for (let index = 0; index < count; index++) {
+    route.push(connections.objectAtContent(index));
+  }
+  return route;
+}
 
 /**
  * A mixin that allows an object to create AudioNodes and connect them together.
@@ -26,6 +73,27 @@ export default Mixin.create({
    * @type {Ember.MutableArray}
    */
   connections: null,
+
+  init() {
+    this._super(...arguments);
+    // A sound or a newly inserted effect can be used on the very next line.
+    this.addObserver('connections.[]', this, '_watchConnectionChanges', true);
+  },
+
+  willDestroy() {
+    this.removeObserver(
+      'connections.[]',
+      this,
+      '_watchConnectionChanges',
+      true
+    );
+    // A previously scheduled sound may finish after its Ember object dies.
+    if (this._wiredLinks) {
+      this._wiredLinks.forEach((link) => releaseLink(link, false));
+      this._wiredLinks.clear();
+    }
+    this._super(...arguments);
+  },
 
   /**
    * returns a connection's AudioNode from the connections array by the
@@ -57,7 +125,7 @@ export default Mixin.create({
    * @return {Connection} The requested Connection.
    */
   getConnection(name) {
-    return this.connections.findBy('name', name);
+    return this.get('connections').findBy('name', name);
   },
 
   /**
@@ -69,7 +137,7 @@ export default Mixin.create({
    * @method removeConnection
    */
   removeConnection(name) {
-    this.connections.removeObject(this.getConnection(name));
+    this.get('connections').removeObject(this.getConnection(name));
   },
 
   /**
@@ -109,13 +177,10 @@ export default Mixin.create({
    * @param value {string} The value that the property should be set to.
    */
   update(key, value) {
-    this.connections.map((connection) => {
-      connection.get('onPlaySetAttrsOnNode').map((attr) => {
-        const path = get(attr, 'relativePath');
-
-        if (key === path) {
-          const pathChunks = path.split('.');
-          connection.get('node')[pathChunks.pop()].value = value;
+    this.get('connections').forEach((connection) => {
+      connection.get('onPlaySetAttrsOnNode').forEach((attr) => {
+        if (key === get(attr, 'relativePath') && attr.attrNameOnNode) {
+          set(connection.get('node'), attr.attrNameOnNode, value);
         }
       });
     });
@@ -163,13 +228,6 @@ export default Mixin.create({
     this.set('connections', A([bufferSource, gain, panner, destination]));
   }),
 
-  /*
-   * Note about _watchConnectionChanges:
-   * Yeah yeah yeah.. observers are bad. Making the connections array a computed
-   * property doesn't work very well because complete control over when it
-   * recalculates is needed.
-   */
-
   /**
    * Observes the connections array and runs wireConnections each time it
    * changes.
@@ -177,29 +235,75 @@ export default Mixin.create({
    * @private
    * @method _watchConnectionChanges
    */
-  _watchConnectionChanges: observer('connections.[]', function () {
-    this.wireConnections();
-  }),
+  _watchConnectionChanges() {
+    this.wireConnections(false);
+  },
 
   /**
-   * Gets the array of Connection instances from the connections array and
-   * returns the same array, having created any AudioNode instances that needed
-   * to be created, and having connected the AudioNode instances to one another
-   * in the order in which they were present in the connections array.
+   * Creates, configures and connects the nodes in their routing order.
+   * Playback creates fresh one-shot nodes and applies the play settings.
+   * A routing edit keeps existing nodes and their scheduled automation.
    *
    * @protected
    * @method wireConnections
    *
-   * @return {array|Connection} Array of Connection instances collected from the
-   * connections array, created, connected, and ready to play.
+   * @param {boolean} forPlayback Whether to prepare the nodes for a new play.
    */
-  wireConnections() {
-    const createNode = this._createNode.bind(this);
-    const setAttrsOnNode = this._setAttrsOnNode.bind(this);
-    const wireConnection = this._wireConnection;
-    const connections = this.connections;
+  wireConnections(forPlayback = true) {
+    const connections = currentRoute(this.get('connections'));
+    if (!this._wiredLinks) {
+      this._wiredLinks = new Set();
+      this._configuredNodes = new WeakMap();
+    }
+    const next = new Set();
+    const replacedSources = new Set();
 
-    connections.map(createNode).map(setAttrsOnNode).map(wireConnection);
+    connections.forEach((connection) => {
+      const node = connection.node;
+      if (!node || forPlayback) {
+        this._createNode(connection);
+      }
+      if (
+        forPlayback ||
+        this._configuredNodes.get(connection) !== connection.node
+      ) {
+        this._setAttrsOnNode(connection);
+        this._configuredNodes.set(connection, connection.node);
+      }
+      if (
+        forPlayback &&
+        node &&
+        node !== connection.node &&
+        connection.createdOnPlay
+      ) {
+        // Earlier plays can overlap this one, or be scheduled for the future.
+        replacedSources.add(node);
+      }
+    });
+
+    let previousNode;
+    connections.forEach((connection, index) => {
+      if (index > 0) {
+        next.add(getLink(previousNode, connection.node));
+      }
+      previousNode = connection.node;
+    });
+
+    this._wiredLinks.forEach((link) => {
+      if (!next.has(link)) {
+        releaseLink(link, !replacedSources.has(link.from));
+        this._wiredLinks.delete(link);
+      }
+    });
+
+    next.forEach((link) => {
+      // Reconnect even a retained link: an app may have disconnected it.
+      link.from.connect(link.to);
+      if (!this._wiredLinks.has(link)) {
+        link.users++;
+        this._wiredLinks.add(link);
+      }
+    });
   },
 
   /**
@@ -231,7 +335,7 @@ export default Mixin.create({
     } else if (createCommand && source) {
       connection.node = this.get(source)[createCommand]();
     } else if (!connection.node) {
-      throw new EmberError(
+      throw new Error(
         `ember-audio: The ${name} connection is not configured correctly. Please fix this connection.`
       );
     }
@@ -253,92 +357,40 @@ export default Mixin.create({
    * attrs set.
    */
   _setAttrsOnNode(connection) {
-    connection.get('onPlaySetAttrsOnNode').map((attr) => {
-      const { attrNameOnNode, relativePath, value } = attr;
-      const attrValue =
-        relativePath && this.get(relativePath) ? this.get(relativePath) : value;
+    const currentTime = this.get('audioContext.currentTime');
 
-      if (connection.node && attrNameOnNode && attrValue) {
+    connection.get('onPlaySetAttrsOnNode').forEach((attr) => {
+      const { attrNameOnNode, relativePath, value } = attr;
+      const fromSound = relativePath ? this.get(relativePath) : undefined;
+      const attrValue = fromSound == null ? value : fromSound;
+
+      if (connection.node && attrNameOnNode && attrValue != null) {
         set(connection.node, attrNameOnNode, attrValue);
       }
     });
 
-    this._setConnectionValues(connection, 'exponentialRampToValuesAtTime');
-    this._setConnectionValues(connection, 'linearRampToValuesAtTime');
-    this._setConnectionValues(connection, 'setValuesAtTime');
-    this._setConnectionValues(connection, 'startingValues', 'setValueAtTime');
+    connection.get('exponentialRampToValuesAtTime').forEach((step) => {
+      connection.node[step.key].exponentialRampToValueAtTime(
+        step.value,
+        currentTime + (step.endTime || 0)
+      );
+    });
+    connection.get('linearRampToValuesAtTime').forEach((step) => {
+      connection.node[step.key].linearRampToValueAtTime(
+        step.value,
+        currentTime + (step.endTime || 0)
+      );
+    });
+    connection.get('setValuesAtTime').forEach((step) => {
+      connection.node[step.key].setValueAtTime(
+        step.value,
+        currentTime + (step.startTime || 0)
+      );
+    });
+    connection.get('startingValues').forEach((step) => {
+      connection.node[step.key].setValueAtTime(step.value, currentTime);
+    });
 
     return connection;
-  },
-
-  /**
-   * Gets a Connection instance's `onPlaySetAttrsOnNode` and sets them on it's
-   * node.
-   *
-   * @private
-   * @method _setConnectionValues
-   *
-   * @param {Connection} connection The Connection instance that needs it's
-   * node's attrs set.
-   *
-   * @param {string} attr The attr that needs it's values set. By default, the
-   * method called to set this attr's value is identical in name, but the word
-   * "Values" is singularized. In the example, `someKey` is a key that
-   * comes from `onPlaySetAttrsOnNode`.
-   *
-   * @example
-   *   // this
-   *   this._setConnectionValues(connection, 'setValuesAtTime');
-   *   // ends up like
-   *   connection.node.someKey.setValueAtTime(value, time);
-   *
-   * @param {string} optionalMethodKey Optionally specifies the method which
-   * should be called to set the attr. This would override the `setValueAtTime
-   * method in the example.
-   */
-  _setConnectionValues(connection, attr, optionalMethodKey) {
-    const currentTime = this.get('audioContext.currentTime');
-
-    connection.get(attr).map((opts) => {
-      const time = currentTime + (opts.endTime || 0);
-      attr = optionalMethodKey || attr.replace('Values', 'Value');
-      connection.node[opts.key][attr](opts.value, time);
-    });
-  },
-
-  /**
-   * Meant to be passed to a Array.prototype.map function. Connects a Connection
-   * instance's node to the next Connection instance's node.
-   *
-   * @private
-   * @method _wireConnection
-   *
-   * @param {Connection} connection The current Connection instance in the
-   * iteration.
-   *
-   * @param {number} idx The index of the current iteration.
-   *
-   * @param {array|Connection} connections The original array of connections.
-   *
-   * @return {Connection} The input Connection instance after having it's node
-   * connected to the next Connection instance's node.
-   */
-  _wireConnection(connection, idx, connections) {
-    const nextIdx = idx + 1;
-    const currentNode = connection;
-
-    if (nextIdx < connections.length) {
-      const nextNode = connections[nextIdx];
-
-      // Assign nextConnection back to connections array.
-      // Since we're working one step ahead, we don't want
-      // each connection created twice
-      connections[nextIdx] = nextNode;
-
-      // Make the connection from current to next
-      currentNode.node.connect(nextNode.node);
-    }
-
-    return currentNode;
   },
 });

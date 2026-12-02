@@ -110,13 +110,13 @@ const Sampler = EmberObject.extend({
     let nextSound;
 
     if (!soundIterator) {
-      soundIterator = this.sounds.values();
+      soundIterator = this.get('sounds').values();
     }
 
     nextSound = soundIterator.next();
 
     if (nextSound.done) {
-      soundIterator = this.sounds.values();
+      soundIterator = this.get('sounds').values();
       nextSound = soundIterator.next();
     }
 
@@ -134,8 +134,8 @@ const Sampler = EmberObject.extend({
    * @return {Sound} The input sound after having it's gain and pan set
    */
   _setGainAndPan(sound) {
-    sound.changeGainTo(this.gain).from('ratio');
-    sound.changePanTo(this.pan);
+    sound.changeGainTo(this.get('gain')).from('ratio');
+    sound.changePanTo(this.get('pan'));
 
     return sound;
   },
@@ -147,7 +147,7 @@ const Sampler = EmberObject.extend({
    * @method _initSounds
    */
   _initSounds: on('init', function () {
-    if (!this.sounds) {
+    if (!this.get('sounds')) {
       this.set('sounds', new Set());
     }
   }),

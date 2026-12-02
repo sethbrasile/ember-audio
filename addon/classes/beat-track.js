@@ -53,7 +53,7 @@ const BeatTrack = Sampler.extend({
    */
   beats: computed('duration', 'numBeats', 'play', 'playIn', function () {
     let beats = [];
-    let numBeats = this.numBeats;
+    let numBeats = this.get('numBeats');
     let existingBeats;
 
     if (beatBank.has(this)) {
@@ -63,7 +63,7 @@ const BeatTrack = Sampler.extend({
 
     for (let i = 0; i < numBeats; i++) {
       const beat = Beat.create({
-        duration: this.duration,
+        duration: this.get('duration'),
         _parentPlayIn: this.playIn.bind(this),
         _parentPlay: this.play.bind(this),
       });
@@ -130,7 +130,7 @@ const BeatTrack = Sampler.extend({
   _callPlayMethodOnBeats(method, bpm, noteType = 1 / 4) {
     // http://bradthemad.org/guitar/tempo_explanation.php
     const duration = (240 * noteType) / bpm;
-    this.beats.map((beat, idx) => beat[method](idx * duration));
+    this.get('beats').map((beat, idx) => beat[method](idx * duration));
   },
 });
 

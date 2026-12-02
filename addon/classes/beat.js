@@ -122,7 +122,7 @@ const Beat = EmberObject.extend({
   ifActivePlayIn(offset = 0) {
     const msOffset = offset * 1000;
 
-    if (this.active) {
+    if (this.get('active')) {
       this._parentPlayIn(offset);
       later(() => this._markPlaying(), msOffset);
     }
@@ -156,7 +156,7 @@ const Beat = EmberObject.extend({
    * @method playIfActive
    */
   playIfActive() {
-    if (this.active) {
+    if (this.get('active')) {
       this._parentPlay();
       this._markPlaying();
     }
@@ -173,7 +173,7 @@ const Beat = EmberObject.extend({
    */
   _markPlaying() {
     this.set('isPlaying', true);
-    later(() => this.set('isPlaying', false), this.duration);
+    later(() => this.set('isPlaying', false), this.get('duration'));
   },
 
   /**
@@ -185,7 +185,7 @@ const Beat = EmberObject.extend({
    */
   _markCurrentTimePlaying() {
     this.set('currentTimeIsPlaying', true);
-    later(() => this.set('currentTimeIsPlaying', false), this.duration);
+    later(() => this.set('currentTimeIsPlaying', false), this.get('duration'));
   },
 });
 
